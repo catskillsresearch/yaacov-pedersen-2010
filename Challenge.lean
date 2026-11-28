@@ -4,18 +4,27 @@ Released under Apache-2.0 license as described in file LICENSE.
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Computability.RE
 public import Mathlib.Data.Finset.Basic
-public import Mathlib.Data.Real.Basic
+public import Mathlib.Data.Finset.Sort
+public import Mathlib.Data.Finset.Union
+public import Mathlib.Data.Fintype.Basic
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Set.Basic
+public import Mathlib.Data.Set.Lattice.Image
+public import Mathlib.Data.Set.Lattice.Indexed
 public import Mathlib.Logic.Function.Basic
+public import Mathlib.Topology.MetricSpace.Basic
+public import Mathlib.Topology.MetricSpace.Completion
 
 /-!
 # Palomar Challenge (statement of record)
 
-Mathlib-only Challenge surface for Palomar's isolated Challenge build. Compared
-declarations match `Solution.lean` via the sorry-free `ContinuousFOL/` library.
-Opaque API names are listed in `comparator.json` `definition_names`.
+Mathlib-only Challenge surface. Semantic definitions match `ContinuousFOL/`;
+proof-system predicates `ProvableQ` / `ProvableMetricQ` / `metricAxiomSet` are
+opaque pins listed in `comparator.json` `definition_names`. Compared theorems
+match `Solution.lean` via the sorry-free library.
 
 Framing: reconstruction/verification of I. Ben Yaacov and A. P. Pedersen,
 *A proof of completeness for continuous first-order logic*, J. Symbolic Logic
@@ -71,10 +80,35 @@ def replaceArg {n : ℕ} {M : Type*} (v : Fin n → M) (i : Fin n) (c : M) : Fin
 def tsubR (x y : ℝ) : ℝ := max (x - y) 0
 infixl:65 " ∸ " => tsubR
 
-noncomputable def Formula.dyadic (L : Signature) : DyadicCode → Formula L := sorry
-noncomputable def Formula.pow2Neg (L : Signature) (n : ℕ) : Formula L := sorry
-noncomputable def Formula.supClosure {L : Signature} (φ : Formula L) : Formula L := sorry
-noncomputable def DyadicCode.mulPow2Neg : ℕ → ℕ → DyadicCode := sorry
+def updateAssign {M : Type*} (σ : Var → M) (x : Var) (a : M) : Var → M :=
+  fun y => if x = y then a else σ y
+
+namespace DyadicCode
+def zero : DyadicCode := .neg .one
+def pow2Neg : ℕ → DyadicCode
+  | 0 => .one
+  | n + 1 => .half (pow2Neg n)
+def val : DyadicCode → ℝ
+  | .one => 1
+  | .neg d => 1 - d.val
+  | .tsub a b => a.val ∸ b.val
+  | .half d => d.val / 2
+def add (a b : DyadicCode) : DyadicCode := .neg (.tsub (.neg a) b)
+def mulPow2Neg : ℕ → ℕ → DyadicCode
+  | 0, _ => zero
+  | k + 1, n => add (mulPow2Neg k n) (pow2Neg n)
+end DyadicCode
+
+namespace Term
+variable {L : Signature}
+def vars : Term L → Finset Var
+  | .var x => {x}
+  | .func _ args => Finset.univ.biUnion (fun i => (args i).vars)
+def subst (s : Term L) (t : Term L) (x : Var) : Term L :=
+  match s with
+  | .var y => if y = x then t else .var y
+  | .func f args => .func f (fun i => (args i).subst t x)
+end Term
 
 structure PreStructure.{u} (L : Signature) where
   Carrier : Type u
@@ -84,6 +118,13 @@ structure PreStructure.{u} (L : Signature) where
   rel_in_Icc : ∀ P args, 0 ≤ relInterp P args ∧ relInterp P args ≤ 1
 
 attribute [instance] PreStructure.nonempty
+
+namespace Term
+variable {L : Signature}
+def eval (M : PreStructure L) (σ : Var → M.Carrier) : Term L → M.Carrier
+  | .var x => σ x
+  | .func f args => M.funcInterp f (fun i => (args i).eval M σ)
+end Term
 
 structure MetricPreStructure (LM : MetricSignature) extends PreStructure LM.toSignature where
   distVal (x y : Carrier) : ℝ :=
@@ -106,6 +147,11 @@ structure MetricPreStructure (LM : MetricSignature) extends PreStructure LM.toSi
       distVal c e < LM.relMod P i ε →
       relInterp P (replaceArg v i c) ∸ relInterp P (replaceArg v i e) ≤ ε
 
+structure ContinuousStructure (LM : MetricSignature) extends MetricPreStructure LM where
+  metricSpace : MetricSpace Carrier
+  dist_eq : ∀ a b, @Dist.dist Carrier metricSpace.toDist a b = distVal a b
+  completeSpace : @CompleteSpace Carrier metricSpace.toUniformSpace
+
 structure SignatureExtension (L₁ L₂ : Signature) where
   relEquiv : L₁.Rel ≃ L₂.Rel
   funcMap : L₁.Func → L₂.Func
@@ -117,60 +163,124 @@ structure SignatureExtension (L₁ L₂ : Signature) where
   funcMod_eq : ∀ f i ε,
     L₂.funcMod (funcMap f) (Fin.cast (funcArity_eq f).symm i) ε = L₁.funcMod f i ε
 
+namespace Formula
+variable {L : Signature}
+def freeVars : Formula L → Finset Var
+  | .rel _ args => Finset.univ.biUnion (fun i => (args i).vars)
+  | .tsub α β => α.freeVars ∪ β.freeVars
+  | .neg α => α.freeVars
+  | .half α => α.freeVars
+  | .sup x α => α.freeVars.erase x
+def freeSubst (φ : Formula L) (t : Term L) (x : Var) : Formula L :=
+  match φ with
+  | .rel P args => .rel P (fun i => (args i).subst t x)
+  | .tsub α β => .tsub (α.freeSubst t x) (β.freeSubst t x)
+  | .neg α => .neg (α.freeSubst t x)
+  | .half α => .half (α.freeSubst t x)
+  | .sup y α => if y = x then .sup y α else .sup y (α.freeSubst t x)
+def minF (φ ψ : Formula L) : Formula L := .tsub φ (.tsub φ ψ)
+def defaultAtom (L : Signature) : Formula L :=
+  let P : L.Rel := Classical.arbitrary L.Rel
+  .rel P (fun _ => .var 0)
+def one (L : Signature) : Formula L :=
+  let φ₀ := defaultAtom L
+  .neg (.tsub φ₀ φ₀)
+def dyadic (L : Signature) : DyadicCode → Formula L
+  | .one => one L
+  | .neg d => .neg (dyadic L d)
+  | .tsub a b => .tsub (dyadic L a) (dyadic L b)
+  | .half d => .half (dyadic L d)
+def pow2Neg (L : Signature) (n : ℕ) : Formula L := dyadic L (.pow2Neg n)
+def supClosure (φ : Formula L) : Formula L :=
+  (φ.freeVars.sort (· ≤ ·)).foldr (fun x ψ => .sup x ψ) φ
+def eval (M : PreStructure L) (σ : Var → M.Carrier) : Formula L → ℝ
+  | .rel P args => M.relInterp P (fun i => (args i).eval M σ)
+  | .tsub α β => α.eval M σ ∸ β.eval M σ
+  | .neg α => 1 - α.eval M σ
+  | .half α => α.eval M σ / 2
+  | .sup x α => sSup (Set.range (fun a : M.Carrier => α.eval M (updateAssign σ x a)))
+end Formula
+
 namespace SignatureExtension
-noncomputable def mapFormula {L₁ L₂ : Signature} (e : SignatureExtension L₁ L₂) :
-    Formula L₁ → Formula L₂ := sorry
+def mapTerm {L₁ L₂ : Signature} (e : SignatureExtension L₁ L₂) : Term L₁ → Term L₂
+  | .var x => .var x
+  | .func f args =>
+      .func (e.funcMap f) (fun i => e.mapTerm (args (Fin.cast (e.funcArity_eq f) i)))
+def mapFormula {L₁ L₂ : Signature} (e : SignatureExtension L₁ L₂) : Formula L₁ → Formula L₂
+  | .rel P args =>
+      .rel (e.relEquiv P) (fun i => e.mapTerm (args (Fin.cast (e.relArity_eq P) i)))
+  | .tsub α β => .tsub (e.mapFormula α) (e.mapFormula β)
+  | .neg α => .neg (e.mapFormula α)
+  | .half α => .half (e.mapFormula α)
+  | .sup x α => .sup x (e.mapFormula α)
 end SignatureExtension
 
+/-- Opaque pin: continuous FO provability without metric. -/
 noncomputable def ProvableQ {L : Signature} (Γ : Set (Formula L)) (φ : Formula L) : Prop :=
   sorry
+/-- Opaque pin: continuous FO provability with metric. -/
 noncomputable def ProvableMetricQ {LM : MetricSignature}
     (Γ : Set (Formula LM.toSignature)) (φ : Formula LM.toSignature) : Prop :=
   sorry
-noncomputable def ConsistentQ {L : Signature} (Γ : Set (Formula L)) : Prop := sorry
-noncomputable def ConsistentMetricQ {LM : MetricSignature}
-    (Γ : Set (Formula LM.toSignature)) : Prop := sorry
-noncomputable def ModelsPre {L : Signature} (M : PreStructure L) (σ : Var → M.Carrier)
-    (Γ : Set (Formula L)) : Prop := sorry
-noncomputable def SatisfiablePre.{u} {L : Signature} (Γ : Set (Formula L)) : Prop :=
-  Nonempty (PreStructure.{u} L)
-noncomputable def SatisfiableMetricPre.{u} {LM : MetricSignature}
-    (Γ : Set (Formula LM.toSignature)) : Prop :=
-  Nonempty (MetricPreStructure.{u} LM)
-noncomputable def EntailsPre.{u} {L : Signature} (Γ : Set (Formula L)) (φ : Formula L) :
-    Prop :=
-  Nonempty (PreStructure.{u} L)
-noncomputable def EntailsMetricPre.{u} {LM : MetricSignature}
-    (Γ : Set (Formula LM.toSignature)) (φ : Formula LM.toSignature) : Prop :=
-  Nonempty (MetricPreStructure.{u} LM)
-noncomputable def CompletelySatisfiable.{u} {LM : MetricSignature}
-    (Γ : Set (Formula LM.toSignature)) : Prop :=
-  Nonempty (MetricPreStructure.{u} LM)
-noncomputable def EntailsComplete.{u} {LM : MetricSignature}
-    (Γ : Set (Formula LM.toSignature)) (φ : Formula LM.toSignature) : Prop :=
-  Nonempty (MetricPreStructure.{u} LM)
-noncomputable def HenkinComplete {L : Signature} (Γ : Set (Formula L)) : Prop :=
-  True
-noncomputable def degreeOfTruthPre.{u} {L : Signature} (Γ : Set (Formula L))
-    (φ : Formula L) : ℝ :=
-  (fun _ : PUnit.{u + 1} => (0 : ℝ)) .unit
-noncomputable def degreeOfTruthMetric.{u} {LM : MetricSignature}
-    (Γ : Set (Formula LM.toSignature)) (φ : Formula LM.toSignature) : ℝ :=
-  (fun _ : PUnit.{u + 1} => (0 : ℝ)) .unit
-noncomputable def degreeOfProvabilityPre {L : Signature} (Γ : Set (Formula L))
-    (φ : Formula L) : ℝ :=
-  0
-noncomputable def degreeOfProvabilityMetric {LM : MetricSignature}
-    (Γ : Set (Formula LM.toSignature)) (φ : Formula LM.toSignature) : ℝ :=
-  0
+/-- Opaque pin: metric axiom set used by recursive presentations. -/
 noncomputable def metricAxiomSet (LM : MetricSignature) : Set (Formula LM.toSignature) :=
-  ∅
-noncomputable def IsCompleteTheory.{u} {LM : MetricSignature}
-    (T : Set (Formula LM.toSignature)) : Prop :=
-  Nonempty (MetricPreStructure.{u} LM)
-noncomputable def IsAxiomatization.{u} {LM : MetricSignature}
-    (Ax T : Set (Formula LM.toSignature)) : Prop :=
-  Nonempty (MetricPreStructure.{u} LM)
+  sorry
+
+def ConsistentQ {L : Signature} (Γ : Set (Formula L)) : Prop :=
+  ∃ φ : Formula L, ¬ ProvableQ Γ φ
+def ConsistentMetricQ {LM : MetricSignature} (Γ : Set (Formula LM.toSignature)) : Prop :=
+  ∃ φ : Formula LM.toSignature, ¬ ProvableMetricQ Γ φ
+
+def ModelsPre {L : Signature} (M : PreStructure L) (σ : Var → M.Carrier)
+    (Γ : Set (Formula L)) : Prop :=
+  ∀ φ ∈ Γ, φ.eval M σ = 0
+def SatisfiablePre.{u} {L : Signature} (Γ : Set (Formula L)) : Prop :=
+  ∃ (M : PreStructure.{u} L) (σ : Var → M.Carrier), ModelsPre M σ Γ
+def SatisfiableMetricPre.{u} {LM : MetricSignature} (Γ : Set (Formula LM.toSignature)) : Prop :=
+  ∃ (M : MetricPreStructure.{u} LM) (σ : Var → M.Carrier), ModelsPre M.toPreStructure σ Γ
+def EntailsPre.{u} {L : Signature} (Γ : Set (Formula L)) (φ : Formula L) : Prop :=
+  ∀ (M : PreStructure.{u} L) (σ : Var → M.Carrier), ModelsPre M σ Γ → φ.eval M σ = 0
+def EntailsMetricPre.{u} {LM : MetricSignature} (Γ : Set (Formula LM.toSignature))
+    (φ : Formula LM.toSignature) : Prop :=
+  ∀ (M : MetricPreStructure.{u} LM) (σ : Var → M.Carrier),
+    ModelsPre M.toPreStructure σ Γ → φ.eval M.toPreStructure σ = 0
+def CompletelySatisfiable.{u} {LM : MetricSignature} (Γ : Set (Formula LM.toSignature)) : Prop :=
+  ∃ (M : ContinuousStructure.{u} LM) (σ : Var → M.Carrier), ModelsPre M.toPreStructure σ Γ
+def EntailsComplete.{u} {LM : MetricSignature} (Γ : Set (Formula LM.toSignature))
+    (φ : Formula LM.toSignature) : Prop :=
+  ∀ (M : ContinuousStructure.{u} LM) (σ : Var → M.Carrier),
+    ModelsPre M.toPreStructure σ Γ → φ.eval M.toPreStructure σ = 0
+
+def HenkinComplete {L : Signature} (Γ : Set (Formula L)) : Prop :=
+  ∀ (φ : Formula L) (x : Var) (p q : DyadicCode),
+    p.val < q.val →
+    ∃ (c : L.Func) (hc : L.funcArity c = 0),
+      let cTerm : Term L := .func c (fun i => (Fin.elim0 (Fin.cast hc i)))
+      Formula.minF (.tsub (.sup x φ) (Formula.dyadic L q))
+                   (.tsub (Formula.dyadic L p) (φ.freeSubst cTerm x)) ∈ Γ
+
+def degreeOfTruthPre.{u} {L : Signature} (Γ : Set (Formula L)) (φ : Formula L) : ℝ :=
+  sSup {r : ℝ | ∃ (M : PreStructure.{u} L) (σ : Var → M.Carrier),
+    ModelsPre M σ Γ ∧ r = φ.eval M σ}
+def degreeOfTruthMetric.{u} {LM : MetricSignature} (Γ : Set (Formula LM.toSignature))
+    (φ : Formula LM.toSignature) : ℝ :=
+  sSup {r : ℝ | ∃ (M : MetricPreStructure.{u} LM) (σ : Var → M.Carrier),
+    ModelsPre M.toPreStructure σ Γ ∧ r = φ.eval M.toPreStructure σ}
+def degreeOfProvabilityPre {L : Signature} (Γ : Set (Formula L)) (φ : Formula L) : ℝ :=
+  sInf {r : ℝ | ∃ p : DyadicCode, r = p.val ∧ ProvableQ Γ (.tsub φ (Formula.dyadic L p))}
+def degreeOfProvabilityMetric {LM : MetricSignature} (Γ : Set (Formula LM.toSignature))
+    (φ : Formula LM.toSignature) : ℝ :=
+  sInf {r : ℝ | ∃ p : DyadicCode, r = p.val ∧
+    ProvableMetricQ Γ (.tsub φ (Formula.dyadic LM.toSignature p))}
+
+def IsSentence {L : Signature} (φ : Formula L) : Prop := φ.freeVars = ∅
+def IsTheory {LM : MetricSignature} (T : Set (Formula LM.toSignature)) : Prop :=
+  ∀ φ ∈ T, IsSentence φ
+def IsCompleteTheory.{u} {LM : MetricSignature} (T : Set (Formula LM.toSignature)) : Prop :=
+  IsTheory T ∧ ∃ (M : ContinuousStructure.{u} LM) (σ : Var → M.Carrier),
+    T = {φ | IsSentence φ ∧ φ.eval M.toPreStructure σ = 0}
+def IsAxiomatization.{u} {LM : MetricSignature} (Ax T : Set (Formula LM.toSignature)) : Prop :=
+  IsTheory Ax ∧ ∀ φ, IsSentence φ → (φ ∈ T ↔ EntailsComplete.{u} Ax φ)
 
 structure MaximalConsistent {L : Signature} (Δ : Set (Formula L)) : Prop where
   consistent : ConsistentQ Δ
@@ -200,9 +310,16 @@ structure RecursivePresentation (LM : MetricSignature) where
   supClosureCode_computable : Computable supClosureCode
   supClosureCode_spec : ∀ φ, supClosureCode (code φ) = code φ.supClosure
 
-noncomputable def IsDecidableTheory.{u} {LM : MetricSignature}
-    (P : RecursivePresentation LM) (T : Set (Formula LM.toSignature)) : Prop :=
-  Nonempty (MetricPreStructure.{u} LM)
+def DegreeUniformlyComputable.{u} {LM : MetricSignature} (P : RecursivePresentation LM)
+    (T : Set (Formula LM.toSignature)) : Prop :=
+  ∃ f : ℕ → ℕ → ℤ, Computable₂ f ∧
+    ∀ φ : Formula LM.toSignature, IsSentence φ → ∀ n : ℕ,
+      |(f (P.code φ) n : ℝ) / 2 ^ n - degreeOfTruthMetric.{u} T φ| ≤ (2 : ℝ) ^ (-(n : ℤ))
+
+def IsDecidableTheory.{u} {LM : MetricSignature} (P : RecursivePresentation LM)
+    (T : Set (Formula LM.toSignature)) : Prop :=
+  (IsCompleteTheory.{u} T → DegreeUniformlyComputable.{u} P T) ∧
+  (¬ IsCompleteTheory.{u} T → DegreeUniformlyComputable.{u} P T)
 
 theorem soundness_pre.{u} {L : Signature} (Γ : Set (Formula L)) (φ : Formula L) :
     ProvableQ Γ φ → EntailsPre.{u} Γ φ := by

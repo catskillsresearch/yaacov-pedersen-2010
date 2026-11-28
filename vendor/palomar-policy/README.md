@@ -1,7 +1,7 @@
 # Vendored PalomarPolicy snapshot
 
 Source: https://github.com/PalomarRegistry/PalomarPolicy
-Commit: `28bd48b9b71bbb2a82c718ce761d5a4220ef8e60`
+Commit: `5bd35cddcfc940532bb5f55e399d68b49b0986a5`
 
 This directory is a plain-file copy of the Palomar editorial contract
 (prompts, rubric, CONTRIBUTING, classification guide, review schema).

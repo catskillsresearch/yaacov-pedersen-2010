@@ -463,8 +463,8 @@ def replace_fences(text: str, figure_captions: list[str]) -> tuple[str, dict[str
             cap = escape_latex_caption(caption)
             placeholders[key] = (
                 "\\begin{figure}[htbp]\n\\centering\n"
-                f"\\includegraphics[max width=\\linewidth,"
-                f"max totalheight=0.85\\textheight,keepaspectratio]{{{rel_path}}}\n"
+                f"\\includegraphics[width=\\linewidth,"
+                f"height=0.85\\textheight,keepaspectratio]{{{rel_path}}}\n"
                 f"\\caption{{{cap}}}\n"
                 f"\\label{{{label}}}\n"
                 "\\end{figure}\n"
@@ -589,11 +589,14 @@ def cleanup_pandoc_latex(latex: str) -> str:
     # Keep overview / note diagrams under their section titles (no float drift).
     latex = re.sub(r"\\begin\{figure\}(?!\[)", r"\\begin{figure}[H]", latex)
     latex = re.sub(r"\\begin\{figure\}\[[^\]]*\]", r"\\begin{figure}[H]", latex)
-    # Note-tree figures (vector PDF from Graphviz, or high-DPI PNG fallback):
-    # keep natural size so labels stay near body text; only cap wide diagrams.
+    # Note-tree figures (vector PDF from Graphviz, or high-DPI PNG fallback).
+    # Pandoc 3.x emits \includegraphics[keepaspectratio,alt={...}]{figures/...}
+    # often wrapped in leftover braces from \pandocbounded{...}; strip those and
+    # always cap to the text width so wide Graphviz diagrams do not overflow.
     latex = re.sub(
-        r"\\includegraphics\{(figures/[^}]+\.(?:pdf|png|jpe?g))\}",
-        r"\\includegraphics[max width=0.92\\linewidth,keepaspectratio]{\1}",
+        r"\{?\\includegraphics(?:\[[^\]]*\])?\{(figures/[^}]+\.(?:pdf|png|jpe?g))\}\}?",
+        r"\\includegraphics[width=0.92\\linewidth,height=0.85\\textheight,"
+        r"keepaspectratio]{\1}",
         latex,
         flags=re.IGNORECASE,
     )

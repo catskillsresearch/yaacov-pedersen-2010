@@ -520,7 +520,14 @@ def expand_import(
 
         figures = ROOT / "figures"
         figures.mkdir(parents=True, exist_ok=True)
-        digest = hashlib.sha1(target.read_bytes()).hexdigest()[:10]
+        # Prefer a sibling Graphviz .dot → vector PDF (crisp at any zoom).
+        # Rasterizing SVG at 72 dpi made import graphs look fuzzy in the PDF.
+        # Hash the .dot when present so layout edits invalidate cached PDFs.
+        dot_src = target.with_suffix(".dot")
+        digest_bytes = (
+            dot_src.read_bytes() if dot_src.is_file() else target.read_bytes()
+        )
+        digest = hashlib.sha1(digest_bytes).hexdigest()[:10]
         try:
             stem = target.relative_to(ROOT).as_posix().replace("/", "-")
         except ValueError:
@@ -546,13 +553,14 @@ def expand_import(
             except OSError:
                 pass
             caption = f"{module}: {section}"
-        # Prefer a sibling Graphviz .dot → vector PDF (crisp at any zoom).
-        # Rasterizing SVG at 72 dpi made import graphs look fuzzy in the PDF.
-        dot_src = target.with_suffix(".dot")
         pdf = figures / f"{stem}-{digest}.pdf"
         png = figures / f"{stem}-{digest}.png"
         if dot_src.is_file() and shutil.which("dot"):
-            if not pdf.is_file():
+            needs = (
+                not pdf.is_file()
+                or pdf.stat().st_mtime < dot_src.stat().st_mtime
+            )
+            if needs:
                 proc = subprocess.run(
                     ["dot", "-Tpdf", str(dot_src), "-o", str(pdf)],
                     capture_output=True,

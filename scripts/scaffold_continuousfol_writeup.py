@@ -241,20 +241,42 @@ def _dot_escape(s: str) -> str:
     return s.replace("\\", "\\\\").replace('"', '\\"')
 
 
+def _dot_label(s: str, width: int = 28) -> str:
+    """Word-wrap a Graphviz node label so disconnected components stay narrow."""
+    words = s.split()
+    lines: list[str] = []
+    cur = ""
+    for w in words:
+        trial = f"{cur} {w}".strip()
+        if len(trial) <= width:
+            cur = trial
+        else:
+            if cur:
+                lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+    # Escape each line, then join with a real Graphviz newline (not a literal \n).
+    return "\\n".join(_dot_escape(line) for line in lines) if lines else _dot_escape(s)
+
+
 def build_section_svg(sec: int, mods: list[str], titles: dict[str, str]) -> None:
     mset = set(mods)
     lines = [
         f"digraph Section{sec} {{",
-        '  graph [rankdir=TD, bgcolor="white", pad="0.2", nodesep="0.35", ranksep="0.55"];',
+        # Pack disconnected import trees into columns so the native PDF stays
+        # near textwidth; TeX width=… keepaspectratio is the final backstop.
+        '  graph [rankdir=TD, bgcolor="white", pad="0.15", nodesep="0.22",',
+        '         ranksep="0.40", pack=true, packmode="array_u2"];',
         '  node [shape=box, style="rounded,filled", fillcolor="#ecfdf5",',
-        '        color="#047857", fontname="Helvetica", fontsize=10,',
-        '        fontcolor="#064e3b", margin="0.12,0.08"];',
+        '        color="#047857", fontname="Helvetica", fontsize=9,',
+        '        fontcolor="#064e3b", margin="0.10,0.06", width=2.2];',
         '  edge [color="#64748b", arrowsize=0.6];',
         "",
     ]
     for m in mods:
         lines.append(
-            f'  "{m}" [label="{_dot_escape(titles[m])}", '
+            f'  "{m}" [label="{_dot_label(titles[m])}", '
             f'URL="Section{sec}/{leaf_name(m)}.md", tooltip="{m}.lean"];'
         )
     lines.append("")

@@ -118,10 +118,12 @@ def transitive_reduction(edges: set[tuple[int, int]]) -> set[tuple[int, int]]:
 def write_dot(edges: set[tuple[int, int]]) -> str:
     lines = [
         "digraph ContinuousFOLSections {",
-        "  graph [rankdir=LR, bgcolor=\"white\", pad=\"0.3\", nodesep=\"0.45\", ranksep=\"0.7\"];",
+        # TD keeps labels readable in the report; LR overflowed the page width.
+        "  graph [rankdir=TD, bgcolor=\"white\", pad=\"0.2\", nodesep=\"0.35\","
+        "         ranksep=\"0.45\"];",
         "  node [shape=box, style=\"rounded,filled\", fillcolor=\"#dbeafe\",",
-        "        color=\"#1e40af\", fontname=\"Helvetica\", fontsize=12,",
-        "        fontcolor=\"#0f172a\", margin=\"0.18,0.12\"];",
+        "        color=\"#1e40af\", fontname=\"Helvetica\", fontsize=11,",
+        "        fontcolor=\"#0f172a\", margin=\"0.14,0.10\"];",
         "  edge [color=\"#64748b\", arrowsize=0.7];",
         "",
     ]

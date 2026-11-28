@@ -86,23 +86,23 @@ lemma LukPropForm.toFormula_provable {I : Type*} {L : Signature} (f : I → Form
     cases hax with
     | A1 φ ψ =>
       simpa [LukPropForm.toFormula] using
-        (ProvableQ.ax0 (Γ := (∅ : Set (Formula L))) (.A1 (φ.toFormula f) (ψ.toFormula f)))
+        (ProvableQCore.ax0 (Γ := (∅ : Set (Formula L))) (.A1 (φ.toFormula f) (ψ.toFormula f)))
     | A2 φ ψ χ =>
       simpa [LukPropForm.toFormula] using
-        (ProvableQ.ax0 (Γ := (∅ : Set (Formula L)))
+        (ProvableQCore.ax0 (Γ := (∅ : Set (Formula L)))
           (.A2 (φ.toFormula f) (ψ.toFormula f) (χ.toFormula f)))
     | A3 φ ψ =>
       simpa [LukPropForm.toFormula] using
-        (ProvableQ.ax0 (Γ := (∅ : Set (Formula L)))
+        (ProvableQCore.ax0 (Γ := (∅ : Set (Formula L)))
           (.A3 (φ.toFormula f) (ψ.toFormula f)))
     | A4 φ ψ =>
       simpa [LukPropForm.toFormula] using
-        (ProvableQ.ax0 (Γ := (∅ : Set (Formula L)))
+        (ProvableQCore.ax0 (Γ := (∅ : Set (Formula L)))
           (.A4 (φ.toFormula f) (ψ.toFormula f)))
   | hyp hmem =>
     simp at hmem
   | mp _ _ ih₁ ih₂ =>
-    exact ProvableQ.mp ih₁ ih₂
+    exact ProvableQCore.mp ih₁ ih₂
 
 namespace LukPropForm
 
@@ -160,7 +160,7 @@ lemma ProvableQ.cancel_iterSub {L : Signature} {Γ : Set (Formula L)} {φ ψ : F
     simpa [Formula.iterSub] using h
   | succ n ih =>
     have hstep : ProvableQ Γ (Formula.iterSub φ ψ n) := by
-      simpa [Formula.iterSub] using ProvableQ.mp hψ h
+      simpa [Formula.iterSub] using ProvableQCore.mp hψ h
     exact ih hstep
 
 /-- Theorem 8.1 (Weak Deduction Theorem). -/
@@ -170,10 +170,10 @@ theorem deduction_theorem {L : Signature} (Γ : Set (Formula L)) (φ ψ : Formul
   · intro h
     induction h with
     | @ax xs ψax hax =>
-      exact ⟨0, by simpa [Formula.iterSub] using (ProvableQ.ax (Γ := Γ) hax)⟩
+      exact ⟨0, by simpa [Formula.iterSub] using (ProvableQCore.ax (Γ := Γ) hax)⟩
     | @hyp θ hmem =>
       rcases (Set.mem_union θ Γ {ψ}).mp hmem with hΓ | hψ
-      · exact ⟨0, by simpa [Formula.iterSub] using ProvableQ.hyp hΓ⟩
+      · exact ⟨0, by simpa [Formula.iterSub] using ProvableQCore.hyp hΓ⟩
       · have hθeq : θ = ψ := by simpa [Set.mem_singleton_iff] using hψ
         exact ⟨1, by
           simpa [hθeq, Formula.iterSub] using (ProvableQ.imp_refl (Γ := Γ) θ)⟩
@@ -183,8 +183,8 @@ theorem deduction_theorem {L : Signature} (Γ : Set (Formula L)) (φ ψ : Formul
       have hsch := ProvableQ.deduction_schema (Γ := Γ) β α ψ m n
       have hstep : ProvableQ Γ
           (.tsub (Formula.iterSub β ψ (m + n)) (Formula.iterSub (.tsub β α) ψ m)) :=
-        ProvableQ.mp hn (by simpa [Nat.add_comm] using hsch)
-      exact ⟨m + n, ProvableQ.mp hm hstep⟩
+        ProvableQCore.mp hn (by simpa [Nat.add_comm] using hsch)
+      exact ⟨m + n, ProvableQCore.mp hm hstep⟩
   · rintro ⟨n, hn⟩
     exact ProvableQ.cancel_iterSub (.hyp (Set.mem_union_right _ (Set.mem_singleton _))) n
       (hn.mono (by intro θ hθ; exact Set.mem_union_left _ hθ))
@@ -197,13 +197,18 @@ lemma ProvableMetricQ.of_provableQ {LM : MetricSignature}
   | hyp hmem => exact .hyp hmem
   | mp _ _ ih₁ ih₂ => exact .mp ih₁ ih₂
 
-lemma ProvableMetricQ.mono {LM : MetricSignature}
+lemma ProvableMetricQCore.mono {LM : MetricSignature}
     {Γ Γ' : Set (Formula LM.toSignature)} (hsub : Γ ⊆ Γ')
-    {φ : Formula LM.toSignature} (h : ProvableMetricQ Γ φ) : ProvableMetricQ Γ' φ := by
+    {φ : Formula LM.toSignature} (h : ProvableMetricQCore Γ φ) : ProvableMetricQCore Γ' φ := by
   induction h with
   | ax hax => exact .ax hax
   | hyp hmem => exact .hyp (hsub hmem)
   | mp h₁ h₂ ih₁ ih₂ => exact .mp ih₁ ih₂
+
+abbrev ProvableMetricQ.mono {LM : MetricSignature}
+    {Γ Γ' : Set (Formula LM.toSignature)} (hsub : Γ ⊆ Γ')
+    {φ : Formula LM.toSignature} (h : ProvableMetricQ Γ φ) : ProvableMetricQ Γ' φ :=
+  ProvableMetricQCore.mono hsub h
 
 lemma ProvableMetricQ.compact {LM : MetricSignature} {Γ : Set (Formula LM.toSignature)} :
     ∀ {φ : Formula LM.toSignature}, ProvableMetricQ Γ φ →
@@ -230,7 +235,7 @@ lemma ProvableMetricQ.cancel_iterSub {LM : MetricSignature}
   induction n generalizing φ with
   | zero => simpa [Formula.iterSub] using h
   | succ n ih =>
-    exact ih (by simpa [Formula.iterSub] using ProvableMetricQ.mp hψ h)
+    exact ih (by simpa [Formula.iterSub] using ProvableMetricQCore.mp hψ h)
 
 theorem deduction_theorem_metric {LM : MetricSignature}
     (Γ : Set (Formula LM.toSignature)) (φ ψ : Formula LM.toSignature) :
@@ -240,10 +245,10 @@ theorem deduction_theorem_metric {LM : MetricSignature}
   · intro h
     induction h with
     | ax hax =>
-      exact ⟨0, by simpa [Formula.iterSub] using (ProvableMetricQ.ax (Γ := Γ) hax)⟩
+      exact ⟨0, by simpa [Formula.iterSub] using (ProvableMetricQCore.ax (Γ := Γ) hax)⟩
     | @hyp θ hmem =>
       rcases (Set.mem_union θ Γ {ψ}).mp hmem with hΓ | hsing
-      · exact ⟨0, by simpa [Formula.iterSub] using ProvableMetricQ.hyp hΓ⟩
+      · exact ⟨0, by simpa [Formula.iterSub] using ProvableMetricQCore.hyp hΓ⟩
       · have hθeq : θ = ψ := by simpa [Set.mem_singleton_iff] using hsing
         exact ⟨1, by
           simpa [hθeq, Formula.iterSub] using
@@ -255,8 +260,8 @@ theorem deduction_theorem_metric {LM : MetricSignature}
         (ProvableQ.deduction_schema (Γ := Γ) β α ψ m n)
       have hstep : ProvableMetricQ Γ
           (.tsub (Formula.iterSub β ψ (m + n)) (Formula.iterSub (.tsub β α) ψ m)) :=
-        ProvableMetricQ.mp hn (by simpa [Nat.add_comm] using hsch)
-      exact ⟨m + n, ProvableMetricQ.mp hm hstep⟩
+        ProvableMetricQCore.mp hn (by simpa [Nat.add_comm] using hsch)
+      exact ⟨m + n, ProvableMetricQCore.mp hm hstep⟩
   · rintro ⟨n, hn⟩
     exact ProvableMetricQ.cancel_iterSub
       (.hyp (Set.mem_union_right _ (Set.mem_singleton _))) n

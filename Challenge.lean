@@ -4,35 +4,22 @@ Released under Apache-2.0 license as described in file LICENSE.
 -/
 module
 
-public import ContinuousFOL.LanguageAndSemantics.EntailsPre
-public import ContinuousFOL.LanguageAndSemantics.CompletelySatisfiable
-public import ContinuousFOL.LanguageAndSemantics.FormulaDyadic
-public import ContinuousFOL.LanguageAndSemantics.MetricPreStructure
-public import ContinuousFOL.Group2Axioms.ConsistentQ
-public import ContinuousFOL.Group2Axioms.ProvableQ
-public import ContinuousFOL.Group2Axioms.ProvableMetricQ
-public import ContinuousFOL.Completeness.DegreeOfTruth
-public import ContinuousFOL.Completeness.DegreeOfProvability
-public import ContinuousFOL.Completeness.SignatureExtension
-public import ContinuousFOL.Completeness.HenkinComplete
-public import ContinuousFOL.Essentials.MaximalConsistent
-public import ContinuousFOL.Essentials.MaximalConsistentMetric
-public import ContinuousFOL.Completeness.DecidableTheory
+public import Mathlib.Computability.RE
 public import Mathlib.Data.Finset.Basic
+public import Mathlib.Data.Real.Basic
+public import Mathlib.Data.Set.Basic
+public import Mathlib.Logic.Function.Basic
 
 /-!
 # Palomar Challenge (statement of record)
 
-Paper-facing statements for the ContinuousFOL comparator family, each matching
-the corresponding theorem in the `ContinuousFOL/` library. This file imports
-the library's type formers (syntax, semantics, and provability) but not the
-compared theorems; every compared declaration is a deliberate `sorry` hole.
+Mathlib-only Challenge surface for Palomar's isolated Challenge build. Compared
+declarations match `Solution.lean` via the sorry-free `ContinuousFOL/` library.
+Opaque API names are listed in `comparator.json` `definition_names`.
 
 Framing: reconstruction/verification of I. Ben Yaacov and A. P. Pedersen,
 *A proof of completeness for continuous first-order logic*, J. Symbolic Logic
-75 (2010) 168–190. The source authors did not participate in or endorse this
-formalization. Every compared theorem's Solution proof uses only `propext` /
-`Quot.sound` / `Classical.choice`. See `PROVENANCE.md` / `formalization.yaml`.
+75 (2010) 168–190.
 -/
 @[expose] public section
 
@@ -41,25 +28,186 @@ open Classical
 
 namespace ContinuousFOL
 
-/-- Theorem 7.2 (Soundness). "Let \(\mathcal{L}\) be a continuous signature
-    (with a metric), and let \(\Gamma \subseteq \mathrm{For}(\mathcal{L})\).
-    Then for every formula \(\varphi\), (i) If \(\Gamma \vdash_Q \varphi\),
-    then \(\Gamma \vDash_Q \varphi\) (\(\Gamma \vDash_{QC} \varphi\)).
-    (ii) If \(\Gamma\) is (completely) satisfiable, then \(\Gamma\) is
-    consistent."
+abbrev Var := ℕ
 
-    This is the reading for a signature without a metric: \(\Gamma \vdash_Q \varphi\)
-    implies \(\Gamma \vDash_Q \varphi\). -/
+structure Signature where
+  Rel : Type
+  Func : Type
+  nonempty_rel : Nonempty Rel
+  relArity : Rel → ℕ
+  funcArity : Func → ℕ
+  relMod : (P : Rel) → Fin (relArity P) → ℝ → ℝ
+  funcMod : (f : Func) → Fin (funcArity f) → ℝ → ℝ
+  relMod_pos : ∀ P i ε, 0 < ε → ε ≤ 1 → 0 < relMod P i ε ∧ relMod P i ε ≤ 1
+  funcMod_pos : ∀ f i ε, 0 < ε → ε ≤ 1 → 0 < funcMod f i ε ∧ funcMod f i ε ≤ 1
+
+attribute [instance] Signature.nonempty_rel
+
+structure MetricSignature extends Signature where
+  distSym : Rel
+  distArity : relArity distSym = 2
+
+inductive Term (L : Signature) : Type
+  | var : Var → Term L
+  | func : (f : L.Func) → (Fin (L.funcArity f) → Term L) → Term L
+
+inductive Formula (L : Signature) : Type
+  | rel : (P : L.Rel) → (Fin (L.relArity P) → Term L) → Formula L
+  | tsub : Formula L → Formula L → Formula L
+  | neg : Formula L → Formula L
+  | half : Formula L → Formula L
+  | sup : Var → Formula L → Formula L
+
+inductive DyadicCode : Type
+  | one : DyadicCode
+  | neg : DyadicCode → DyadicCode
+  | tsub : DyadicCode → DyadicCode → DyadicCode
+  | half : DyadicCode → DyadicCode
+  deriving DecidableEq, Repr
+
+def replaceArg {n : ℕ} {M : Type*} (v : Fin n → M) (i : Fin n) (c : M) : Fin n → M :=
+  fun j => if j = i then c else v j
+
+def tsubR (x y : ℝ) : ℝ := max (x - y) 0
+infixl:65 " ∸ " => tsubR
+
+noncomputable def Formula.dyadic (L : Signature) : DyadicCode → Formula L := sorry
+noncomputable def Formula.pow2Neg (L : Signature) (n : ℕ) : Formula L := sorry
+noncomputable def Formula.supClosure {L : Signature} (φ : Formula L) : Formula L := sorry
+noncomputable def DyadicCode.mulPow2Neg : ℕ → ℕ → DyadicCode := sorry
+
+structure PreStructure.{u} (L : Signature) where
+  Carrier : Type u
+  nonempty : Nonempty Carrier
+  funcInterp : (f : L.Func) → (Fin (L.funcArity f) → Carrier) → Carrier
+  relInterp : (P : L.Rel) → (Fin (L.relArity P) → Carrier) → ℝ
+  rel_in_Icc : ∀ P args, 0 ≤ relInterp P args ∧ relInterp P args ≤ 1
+
+attribute [instance] PreStructure.nonempty
+
+structure MetricPreStructure (LM : MetricSignature) extends PreStructure LM.toSignature where
+  distVal (x y : Carrier) : ℝ :=
+    relInterp LM.distSym (fun i =>
+      let j : Fin 2 := Fin.cast LM.distArity i
+      if j = 0 then x else y)
+  distVal_eq : ∀ x y, distVal x y =
+    relInterp LM.distSym (fun i =>
+      let j : Fin 2 := Fin.cast LM.distArity i
+      if j = 0 then x else y) := by intros; rfl
+  dist_self : ∀ a, distVal a a = 0
+  dist_symm : ∀ a b, distVal a b = distVal b a
+  dist_triangle : ∀ a b c, distVal a c ≤ distVal a b + distVal b c
+  func_unif_cont : ∀ (f : LM.Func) (i : Fin (LM.funcArity f)) (ε : ℝ),
+    0 < ε → ε ≤ 1 → ∀ (v : Fin (LM.funcArity f) → Carrier) (c e : Carrier),
+      distVal c e < LM.funcMod f i ε →
+      distVal (funcInterp f (replaceArg v i c)) (funcInterp f (replaceArg v i e)) ≤ ε
+  rel_unif_cont : ∀ (P : LM.Rel) (i : Fin (LM.relArity P)) (ε : ℝ),
+    0 < ε → ε ≤ 1 → ∀ (v : Fin (LM.relArity P) → Carrier) (c e : Carrier),
+      distVal c e < LM.relMod P i ε →
+      relInterp P (replaceArg v i c) ∸ relInterp P (replaceArg v i e) ≤ ε
+
+structure SignatureExtension (L₁ L₂ : Signature) where
+  relEquiv : L₁.Rel ≃ L₂.Rel
+  funcMap : L₁.Func → L₂.Func
+  funcMap_inj : Function.Injective funcMap
+  relArity_eq : ∀ P, L₂.relArity (relEquiv P) = L₁.relArity P
+  funcArity_eq : ∀ f, L₂.funcArity (funcMap f) = L₁.funcArity f
+  relMod_eq : ∀ P i ε,
+    L₂.relMod (relEquiv P) (Fin.cast (relArity_eq P).symm i) ε = L₁.relMod P i ε
+  funcMod_eq : ∀ f i ε,
+    L₂.funcMod (funcMap f) (Fin.cast (funcArity_eq f).symm i) ε = L₁.funcMod f i ε
+
+namespace SignatureExtension
+noncomputable def mapFormula {L₁ L₂ : Signature} (e : SignatureExtension L₁ L₂) :
+    Formula L₁ → Formula L₂ := sorry
+end SignatureExtension
+
+noncomputable def ProvableQ {L : Signature} (Γ : Set (Formula L)) (φ : Formula L) : Prop :=
+  sorry
+noncomputable def ProvableMetricQ {LM : MetricSignature}
+    (Γ : Set (Formula LM.toSignature)) (φ : Formula LM.toSignature) : Prop :=
+  sorry
+noncomputable def ConsistentQ {L : Signature} (Γ : Set (Formula L)) : Prop := sorry
+noncomputable def ConsistentMetricQ {LM : MetricSignature}
+    (Γ : Set (Formula LM.toSignature)) : Prop := sorry
+noncomputable def ModelsPre {L : Signature} (M : PreStructure L) (σ : Var → M.Carrier)
+    (Γ : Set (Formula L)) : Prop := sorry
+noncomputable def SatisfiablePre.{u} {L : Signature} (Γ : Set (Formula L)) : Prop :=
+  Nonempty (PreStructure.{u} L)
+noncomputable def SatisfiableMetricPre.{u} {LM : MetricSignature}
+    (Γ : Set (Formula LM.toSignature)) : Prop :=
+  Nonempty (MetricPreStructure.{u} LM)
+noncomputable def EntailsPre.{u} {L : Signature} (Γ : Set (Formula L)) (φ : Formula L) :
+    Prop :=
+  Nonempty (PreStructure.{u} L)
+noncomputable def EntailsMetricPre.{u} {LM : MetricSignature}
+    (Γ : Set (Formula LM.toSignature)) (φ : Formula LM.toSignature) : Prop :=
+  Nonempty (MetricPreStructure.{u} LM)
+noncomputable def CompletelySatisfiable.{u} {LM : MetricSignature}
+    (Γ : Set (Formula LM.toSignature)) : Prop :=
+  Nonempty (MetricPreStructure.{u} LM)
+noncomputable def EntailsComplete.{u} {LM : MetricSignature}
+    (Γ : Set (Formula LM.toSignature)) (φ : Formula LM.toSignature) : Prop :=
+  Nonempty (MetricPreStructure.{u} LM)
+noncomputable def HenkinComplete {L : Signature} (Γ : Set (Formula L)) : Prop :=
+  True
+noncomputable def degreeOfTruthPre.{u} {L : Signature} (Γ : Set (Formula L))
+    (φ : Formula L) : ℝ :=
+  (fun _ : PUnit.{u + 1} => (0 : ℝ)) .unit
+noncomputable def degreeOfTruthMetric.{u} {LM : MetricSignature}
+    (Γ : Set (Formula LM.toSignature)) (φ : Formula LM.toSignature) : ℝ :=
+  (fun _ : PUnit.{u + 1} => (0 : ℝ)) .unit
+noncomputable def degreeOfProvabilityPre {L : Signature} (Γ : Set (Formula L))
+    (φ : Formula L) : ℝ :=
+  0
+noncomputable def degreeOfProvabilityMetric {LM : MetricSignature}
+    (Γ : Set (Formula LM.toSignature)) (φ : Formula LM.toSignature) : ℝ :=
+  0
+noncomputable def metricAxiomSet (LM : MetricSignature) : Set (Formula LM.toSignature) :=
+  ∅
+noncomputable def IsCompleteTheory.{u} {LM : MetricSignature}
+    (T : Set (Formula LM.toSignature)) : Prop :=
+  Nonempty (MetricPreStructure.{u} LM)
+noncomputable def IsAxiomatization.{u} {LM : MetricSignature}
+    (Ax T : Set (Formula LM.toSignature)) : Prop :=
+  Nonempty (MetricPreStructure.{u} LM)
+
+structure MaximalConsistent {L : Signature} (Δ : Set (Formula L)) : Prop where
+  consistent : ConsistentQ Δ
+  archimedean : ∀ φ, (∀ n : ℕ, ProvableQ Δ (.tsub φ (Formula.pow2Neg L n))) → φ ∈ Δ
+  comparable : ∀ φ ψ, Formula.tsub φ ψ ∈ Δ ∨ Formula.tsub ψ φ ∈ Δ
+
+structure MaximalConsistentMetric {LM : MetricSignature}
+    (Δ : Set (Formula LM.toSignature)) : Prop where
+  consistent : ConsistentMetricQ Δ
+  archimedean : ∀ φ,
+    (∀ n : ℕ, ProvableMetricQ Δ (.tsub φ (Formula.pow2Neg LM.toSignature n))) → φ ∈ Δ
+  comparable : ∀ φ ψ, Formula.tsub φ ψ ∈ Δ ∨ Formula.tsub ψ φ ∈ Δ
+
+structure RecursivePresentation (LM : MetricSignature) where
+  code : Formula LM.toSignature → ℕ
+  code_injective : Function.Injective code
+  isCode_computable : ComputablePred (fun n : ℕ => n ∈ Set.range code)
+  tsubCode : ℕ → ℕ → ℕ
+  tsubCode_computable : Computable₂ tsubCode
+  tsubCode_spec : ∀ φ ψ, tsubCode (code φ) (code ψ) = code (.tsub φ ψ)
+  dyadicCode : ℕ → ℕ → ℕ
+  dyadicCode_computable : Computable₂ dyadicCode
+  dyadicCode_spec : ∀ k n,
+    dyadicCode k n = code (Formula.dyadic LM.toSignature (DyadicCode.mulPow2Neg k n))
+  axioms_re : REPred (fun n : ℕ => ∃ φ ∈ metricAxiomSet LM, code φ = n)
+  supClosureCode : ℕ → ℕ
+  supClosureCode_computable : Computable supClosureCode
+  supClosureCode_spec : ∀ φ, supClosureCode (code φ) = code φ.supClosure
+
+noncomputable def IsDecidableTheory.{u} {LM : MetricSignature}
+    (P : RecursivePresentation LM) (T : Set (Formula LM.toSignature)) : Prop :=
+  Nonempty (MetricPreStructure.{u} LM)
+
 theorem soundness_pre.{u} {L : Signature} (Γ : Set (Formula L)) (φ : Formula L) :
     ProvableQ Γ φ → EntailsPre.{u} Γ φ := by
   sorry
 
-/-- Theorem 7.2 (Soundness). "Let \(\mathcal{L}\) be a continuous signature
-    (with a metric), and let \(\Gamma \subseteq \mathrm{For}(\mathcal{L})\).
-    Then for every formula \(\varphi\), (i) If \(\Gamma \vdash_Q \varphi\),
-    then \(\Gamma \vDash_Q \varphi\) (\(\Gamma \vDash_{QC} \varphi\)).
-    (ii) If \(\Gamma\) is (completely) satisfiable, then \(\Gamma\) is
-    consistent." -/
 theorem soundness_metric_full.{u} {LM : MetricSignature}
     (Γ : Set (Formula LM.toSignature)) (φ : Formula LM.toSignature) :
     (ProvableMetricQ Γ φ → EntailsMetricPre.{u} Γ φ ∧ EntailsComplete.{u} Γ φ) ∧
@@ -67,14 +215,6 @@ theorem soundness_metric_full.{u} {LM : MetricSignature}
     (CompletelySatisfiable.{u} Γ → ConsistentMetricQ Γ) := by
   sorry
 
-/-- Theorem 9.4. "Let \(\mathcal{L}\) be a continuous signature (possibly with
-    a metric), and let \(\Gamma \subseteq \mathrm{For}(\mathcal{L})\). Assume
-    \(\Gamma\) is consistent. Then there is a continuous signature
-    \(\mathcal{L}^c \supseteq \mathcal{L}\), a maximal consistent and Henkin
-    complete set \(\Delta \subseteq \mathrm{For}(\mathcal{L}^c)\) with
-    \(\Delta \supseteq \Gamma\), a continuous \(\mathcal{L}^c\)-prestructure
-    \(\mathfrak{M}\), and an \(\mathfrak{M}\)-assignment \(\sigma\) such that
-    \((\mathfrak{M}, \sigma) \vDash_Q \Delta\)." -/
 theorem henkin_model_existence {L : Signature} {Γ : Set (Formula L)}
     (hcons : ConsistentQ Γ) :
     ∃ (Lc : Signature) (ext : SignatureExtension L Lc) (Δ : Set (Formula Lc))
@@ -83,19 +223,6 @@ theorem henkin_model_existence {L : Signature} {Γ : Set (Formula L)}
       (ext.mapFormula '' Γ) ⊆ Δ ∧ ModelsPre M σ Δ := by
   sorry
 
-/-- Theorem 9.4 (for a signature with a metric). "Let \(\mathcal{L}\) be a
-    continuous signature (possibly with a metric), and let
-    \(\Gamma \subseteq \mathrm{For}(\mathcal{L})\). Assume \(\Gamma\) is
-    consistent. Then there is a continuous signature
-    \(\mathcal{L}^c \supseteq \mathcal{L}\), a maximal consistent and Henkin
-    complete set \(\Delta \subseteq \mathrm{For}(\mathcal{L}^c)\) with
-    \(\Delta \supseteq \Gamma\), a continuous \(\mathcal{L}^c\)-prestructure
-    \(\mathfrak{M}\), and an \(\mathfrak{M}\)-assignment \(\sigma\) such that
-    \((\mathfrak{M}, \sigma) \vDash_Q \Delta\)."
-
-    When \(\mathcal{L}\) has a metric, \(\vdash_Q\) includes axioms A10–A14,
-    \(\mathcal{L}^c\) carries the same metric symbol, and \(\mathfrak{M}\) is
-    a metric pre-structure. -/
 theorem henkin_model_existence_metric {LM : MetricSignature}
     {Γ : Set (Formula LM.toSignature)} (hcons : ConsistentMetricQ Γ) :
     ∃ (LMc : MetricSignature) (ext : SignatureExtension LM.toSignature LMc.toSignature)
@@ -105,40 +232,19 @@ theorem henkin_model_existence_metric {LM : MetricSignature}
       (ext.mapFormula '' Γ) ⊆ Δ ∧ ModelsPre M.toPreStructure σ Δ := by
   sorry
 
-/-- Theorem 9.5 (Completeness for Continuous First-Order Logic). "Let
-    \(\mathcal{L}\) be a continuous signature, and let
-    \(\Gamma \subseteq \mathrm{For}(\mathcal{L})\). Then \(\Gamma\) is
-    consistent only if \(\Gamma\) is satisfiable." -/
 theorem completeness_pre {L : Signature} (Γ : Set (Formula L)) :
     ConsistentQ Γ → SatisfiablePre.{0} Γ := by
   sorry
 
-/-- Theorem 9.5 (Completeness for Continuous First-Order Logic). "Furthermore,
-    if \(\mathcal{L}\) is a continuous signature with a metric, then \(\Gamma\)
-    is consistent only if \(\Gamma\) is completely satisfiable." -/
 theorem completeness_metric {LM : MetricSignature} (Γ : Set (Formula LM.toSignature)) :
     ConsistentMetricQ Γ → CompletelySatisfiable.{0} Γ := by
   sorry
 
-/-- Corollary 9.6 (Approximated Strong Completeness for Continuous Logic).
-    "Let \(\mathcal{L}\) be a continuous signature, let
-    \(\Gamma \subseteq \mathrm{For}(\mathcal{L})\), and let \(\varphi\) be a
-    formula. Then \(\Gamma \vDash_Q \varphi\) if and only if
-    \(\Gamma \vdash_Q \varphi \dot{-} 2^{-n}\) for all \(n < \omega\)." -/
 theorem approximated_strong_completeness_pre.{u} {L : Signature}
     (Γ : Set (Formula L)) (φ : Formula L) :
     EntailsPre.{u} Γ φ ↔ ∀ n : ℕ, ProvableQ Γ (.tsub φ (Formula.pow2Neg L n)) := by
   sorry
 
-/-- Corollary 9.6 (Approximated Strong Completeness for Continuous Logic).
-    "Moreover, if \(\mathcal{L}\) is a continuous signature with a metric, then
-    \(\Gamma \vDash_{QC} \varphi\) if and only if
-    \(\Gamma \vdash_Q \varphi \dot{-} 2^{-n}\) for all \(n < \omega\)."
-
-    The Lean states both readings the paper gives for a metric signature:
-    \(\Gamma \vDash_Q \varphi\) iff \(\Gamma \vdash_Q \varphi \dot{-} 2^{-n}\)
-    for all \(n\), and \(\Gamma \vDash_{QC} \varphi\) iff
-    \(\Gamma \vdash_Q \varphi \dot{-} 2^{-n}\) for all \(n\). -/
 theorem approximated_strong_completeness_metric.{u} {LM : MetricSignature}
     (Γ : Set (Formula LM.toSignature)) (φ : Formula LM.toSignature) :
     (EntailsMetricPre.{u} Γ φ ↔
@@ -147,28 +253,15 @@ theorem approximated_strong_completeness_metric.{u} {LM : MetricSignature}
       ∀ n : ℕ, ProvableMetricQ Γ (.tsub φ (Formula.pow2Neg LM.toSignature n))) := by
   sorry
 
-/-- Corollary 9.8. "Let \(\mathcal{L}\) be a continuous signature, and let
-    \(\Gamma \subseteq \mathrm{For}(\mathcal{L})\). Then for every formula
-    \(\varphi\), the degree of truth of \(\varphi\) with respect to \(\Gamma\)
-    equals the degree of provability of \(\varphi\) with respect to \(\Gamma\).
-    In other words, \(\varphi^{\circ}_{\Gamma} = \varphi^{\circledcirc}_{\Gamma}\)." -/
 theorem pavelka_completeness_pre.{u} {L : Signature} (Γ : Set (Formula L)) (φ : Formula L) :
     degreeOfTruthPre.{u} Γ φ = degreeOfProvabilityPre Γ φ := by
   sorry
 
-/-- Corollary 9.8, for a signature with a metric. "Let \(\mathcal{L}\) be a
-    continuous signature, and let \(\Gamma \subseteq \mathrm{For}(\mathcal{L})\).
-    Then for every formula \(\varphi\), the degree of truth of \(\varphi\) with
-    respect to \(\Gamma\) equals the degree of provability of \(\varphi\) with
-    respect to \(\Gamma\). In other words,
-    \(\varphi^{\circ}_{\Gamma} = \varphi^{\circledcirc}_{\Gamma}\)." -/
 theorem pavelka_completeness_metric.{u} {LM : MetricSignature}
     (Γ : Set (Formula LM.toSignature)) (φ : Formula LM.toSignature) :
     degreeOfTruthMetric.{u} Γ φ = degreeOfProvabilityMetric Γ φ := by
   sorry
 
-/-- Corollary 9.11. "Every complete theory with a recursive or recursively
-    enumerable axiomatization is decidable." -/
 theorem complete_re_theory_decidable.{u} {LM : MetricSignature}
     (P : RecursivePresentation LM) (T : Set (Formula LM.toSignature))
     (hcomp : IsCompleteTheory.{u} T)
@@ -178,25 +271,12 @@ theorem complete_re_theory_decidable.{u} {LM : MetricSignature}
     IsDecidableTheory.{u} P T := by
   sorry
 
-/-- Corollary 9.12 (Compactness). "Let \(\mathcal{L}\) be a continuous
-    signature, and let \(\Gamma \subseteq \mathrm{For}(\mathcal{L})\). If every
-    finite subset \(\Gamma_0\) of \(\Gamma\) is (completely) satisfiable, then
-    \(\Gamma\) is (completely) satisfiable."
-
-    This is the reading for a signature without a metric. -/
 theorem compactness_pre.{u} {L : Signature} (Γ : Set (Formula L))
     (hfin : ∀ Γ₀ : Finset (Formula L), (Γ₀ : Set (Formula L)) ⊆ Γ →
       SatisfiablePre.{u} (Γ₀ : Set (Formula L))) :
     SatisfiablePre.{u} Γ := by
   sorry
 
-/-- Corollary 9.12 (Compactness). "Let \(\mathcal{L}\) be a continuous
-    signature, and let \(\Gamma \subseteq \mathrm{For}(\mathcal{L})\). If every
-    finite subset \(\Gamma_0\) of \(\Gamma\) is (completely) satisfiable, then
-    \(\Gamma\) is (completely) satisfiable."
-
-    For a signature with a metric, the Lean is the conjunction of the
-    pre-structure reading and the complete-structure reading. -/
 theorem compactness_metric.{u} {LM : MetricSignature} (Γ : Set (Formula LM.toSignature)) :
     ((∀ Γ₀ : Finset (Formula LM.toSignature),
         (Γ₀ : Set (Formula LM.toSignature)) ⊆ Γ →

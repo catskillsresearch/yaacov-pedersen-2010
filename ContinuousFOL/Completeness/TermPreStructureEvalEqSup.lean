@@ -40,17 +40,17 @@ variable {L : Signature} {Δ : Set (Formula L)}
 
 lemma mem_of_taut1 (hmc : MaximalConsistent Δ) {C H : Formula L}
     (hT : ProvableQ Δ (.tsub C H)) (hH : H ∈ Δ) : C ∈ Δ :=
-  (hmc.mem_iff_provable _).mpr (ProvableQ.mp (.hyp hH) hT)
+  (hmc.mem_iff_provable _).mpr (ProvableQCore.mp (.hyp hH) hT)
 
 lemma mem_of_taut2 (hmc : MaximalConsistent Δ) {C H₁ H₂ : Formula L}
     (hT : ProvableQ Δ (.tsub (.tsub C H₁) H₂)) (h₁ : H₁ ∈ Δ) (h₂ : H₂ ∈ Δ) : C ∈ Δ :=
-  (hmc.mem_iff_provable _).mpr (ProvableQ.mp (.hyp h₁) (ProvableQ.mp (.hyp h₂) hT))
+  (hmc.mem_iff_provable _).mpr (ProvableQCore.mp (.hyp h₁) (ProvableQCore.mp (.hyp h₂) hT))
 
 lemma mem_of_taut3 (hmc : MaximalConsistent Δ) {C H₁ H₂ H₃ : Formula L}
     (hT : ProvableQ Δ (.tsub (.tsub (.tsub C H₁) H₂) H₃)) (h₁ : H₁ ∈ Δ) (h₂ : H₂ ∈ Δ)
     (h₃ : H₃ ∈ Δ) : C ∈ Δ :=
   (hmc.mem_iff_provable _).mpr
-    (ProvableQ.mp (.hyp h₁) (ProvableQ.mp (.hyp h₂) (ProvableQ.mp (.hyp h₃) hT)))
+    (ProvableQCore.mp (.hyp h₁) (ProvableQCore.mp (.hyp h₂) (ProvableQCore.mp (.hyp h₃) hT)))
 
 /-- A dyadic constant of positive value is never in a maximal consistent set. -/
 lemma val_nonpos_of_mem (hmc : MaximalConsistent Δ) {d : DyadicCode}

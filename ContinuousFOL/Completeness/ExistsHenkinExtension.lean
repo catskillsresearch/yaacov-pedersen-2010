@@ -130,14 +130,14 @@ lemma sup_le_rename {Γ : Set (Formula L)} (φ : Formula L) {x y : Var} (hyx : y
   have hcancel := Formula.freeSubst_var_cancel φ (Ne.symm hyx) hyfree
     (Formula.freeSubstCorrect_var_of_not_mem_allVars φ x y hy)
   have s1 : ProvableQ (∅ : Set (Formula L)) (.tsub φ (.sup y (φ.freeSubst (.var y) x))) := by
-    have := ProvableQ.ax0 (Γ := (∅ : Set (Formula L)))
+    have := ProvableQCore.ax0 (Γ := (∅ : Set (Formula L)))
       (.A8 y (.var x) (φ.freeSubst (.var y) x) (freeSubstCorrect_var_back φ hy))
     rwa [hcancel] at this
   have s2 := ProvableQ.sup_cong0 x s1
   have hxβ := Formula.not_mem_freeVars_freeSubst_var φ hyx
   have s3 : ProvableQ (∅ : Set (Formula L))
       (.tsub (.sup x (.sup y (φ.freeSubst (.var y) x))) (.sup y (φ.freeSubst (.var y) x))) :=
-    ProvableQ.ax0 (.A9 x _ (by simp [Formula.freeVars, hxβ]))
+    ProvableQCore.ax0 (.A9 x _ (by simp [Formula.freeVars, hxβ]))
   exact ProvableQ.mono (Set.empty_subset _) (ProvableQ.tsub_trans s2 s3)
 
 /-- Core of the proof of Proposition 9.2(ii): adjoining one Henkin axiom whose constant is
@@ -195,9 +195,9 @@ theorem henkin_adjoin_consistent {Γ : Set (Formula L)} (hΓ : ConsistentQ Γ)
       Formula.substConstVar_of_not_hasFunc _ c y (not_hasFunc_dyadic c p)]
   rw [e] at g
   have g2 : ProvableQ Γ (.tsub (.sup y (φ.freeSubst (.var y) x)) (.sup y (Formula.dyadic L p))) :=
-    .mp g (ProvableQ.ax0 (.A7 y _ _))
+    .mp g (ProvableQCore.ax0 (.A7 y _ _))
   have g3 : ProvableQ Γ (.tsub (.sup y (Formula.dyadic L p)) (Formula.dyadic L p)) :=
-    ProvableQ.ax0 (.A9 y _ hyp_free)
+    ProvableQCore.ax0 (.A9 y _ hyp_free)
   have g4 : ProvableQ Γ (.tsub (.sup x φ) (.sup y (φ.freeSubst (.var y) x))) :=
     sup_le_rename φ hyx hyφ
   have hqp : ProvableQ Γ (Formula.dyadic L (.tsub q p)) :=

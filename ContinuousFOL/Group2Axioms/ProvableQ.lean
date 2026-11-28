@@ -16,10 +16,14 @@ open Classical
 
 namespace ContinuousFOL
 
+/-- Derivability certificate for `Γ ⊢_Q φ` (signature without metric). -/
+inductive ProvableQCore {L : Signature} (Γ : Set (Formula L)) : Formula L → Prop
+  | ax  {xs : List Var} {ψ : Formula L} : BaseAxiomSchema ψ → ProvableQCore Γ (Formula.genList xs ψ)
+  | hyp {φ : Formula L} : φ ∈ Γ → ProvableQCore Γ φ
+  | mp  {φ ψ : Formula L} : ProvableQCore Γ φ → ProvableQCore Γ (.tsub ψ φ) → ProvableQCore Γ ψ
+
 /-- Provability `Γ ⊢_Q φ` over a signature without metric (all generalizations of (A1)–(A9)). -/
-inductive ProvableQ {L : Signature} (Γ : Set (Formula L)) : Formula L → Prop
-  | ax  {xs : List Var} {ψ : Formula L} : BaseAxiomSchema ψ → ProvableQ Γ (Formula.genList xs ψ)
-  | hyp {φ : Formula L} : φ ∈ Γ → ProvableQ Γ φ
-  | mp  {φ ψ : Formula L} : ProvableQ Γ φ → ProvableQ Γ (.tsub ψ φ) → ProvableQ Γ ψ
+abbrev ProvableQ {L : Signature} (Γ : Set (Formula L)) (φ : Formula L) : Prop :=
+  ProvableQCore Γ φ
 
 end ContinuousFOL

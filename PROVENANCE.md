@@ -35,7 +35,8 @@ files, axioms and verbatim paper quotes is in `formalization.yaml`
 (`status.main_results` / `status.library_results`, `alignment.statements`). Packaging:
 
 - Compared declarations live in namespace `ContinuousFOL`.
-- `Challenge.lean` is the statement-of-record file (deliberate `sorry` holes).
+- `Challenge.lean` is a Mathlib-only statement-of-record file (deliberate `sorry`
+  holes; no `ContinuousFOL/` imports — required for Palomar's isolated Challenge build).
 - `Solution.lean` imports the `ContinuousFOL/` library.
 
 **Project rule: no Lean `axiom`.** Compared Solution proofs use only `propext`,

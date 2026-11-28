@@ -88,9 +88,9 @@ lemma inconsistent_iff_provable_one_metric {LM : MetricSignature}
     by_contra hnot
     exact h ⟨Formula.one LM.toSignature, hnot⟩
   · intro h1 ⟨φ, hφ⟩
-    exact hφ (ProvableMetricQ.mp h1 (ProvableMetricQ.of_provableQ (ProvableQ.tsub_one Γ φ)))
+    exact hφ (ProvableMetricQCore.mp h1 (ProvableMetricQ.of_provableQ (ProvableQ.tsub_one Γ φ)))
 
-lemma ProvableMetricQ.ax0 {LM : MetricSignature} {Γ : Set (Formula LM.toSignature)}
+lemma ProvableMetricQCore.ax0 {LM : MetricSignature} {Γ : Set (Formula LM.toSignature)}
     {ψ : Formula LM.toSignature} (h : MetricAxiomSchema (LM := LM) ψ) :
     ProvableMetricQ Γ ψ :=
   .ax (xs := []) h
@@ -99,8 +99,8 @@ lemma ProvableMetricQ.of_half {LM : MetricSignature}
     {Γ : Set (Formula LM.toSignature)} {φ : Formula LM.toSignature}
     (h : ProvableMetricQ Γ (.half φ)) : ProvableMetricQ Γ φ := by
   have hA6 : ProvableMetricQ Γ (.tsub (.tsub φ (.half φ)) (.half φ)) :=
-    ProvableMetricQ.ax0 (.base (.A6 φ))
-  exact ProvableMetricQ.mp h (ProvableMetricQ.mp h hA6)
+    ProvableMetricQCore.ax0 (.base (.A6 φ))
+  exact ProvableMetricQCore.mp h (ProvableMetricQCore.mp h hA6)
 
 lemma ProvableMetricQ.one_of_pow2Neg {LM : MetricSignature}
     {Γ : Set (Formula LM.toSignature)} (n : ℕ)
@@ -135,8 +135,8 @@ lemma MaximalConsistentMetric.mem_iff_provable {LM : MetricSignature}
   · exact fun h => .hyp h
   · intro hprov
     exact hmc.archimedean φ fun n =>
-      ProvableMetricQ.mp hprov
-        (ProvableMetricQ.ax0 (.base (.A1 φ (Formula.pow2Neg LM.toSignature n))))
+      ProvableMetricQCore.mp hprov
+        (ProvableMetricQCore.ax0 (.base (.A1 φ (Formula.pow2Neg LM.toSignature n))))
 
 /-- Helper: metric Lemma 8.6 with the right-hand side packaged as
     `MaximalConsistentMetric`. -/
@@ -172,7 +172,7 @@ theorem maximal_in_consistent_extensions_iff_maximalConsistent_metric
     · exact .hyp hle
     · exfalso
       have hpow : ProvableMetricQ Γ' (Formula.pow2Neg LM.toSignature n) :=
-        ProvableMetricQ.mp (.hyp hφ) (.hyp (hΔΓ' hge))
+        ProvableMetricQCore.mp (.hyp hφ) (.hyp (hΔΓ' hge))
       exact (inconsistent_iff_provable_one_metric Γ').mpr
         (ProvableMetricQ.one_of_pow2Neg n hpow) hΓ'cons
 

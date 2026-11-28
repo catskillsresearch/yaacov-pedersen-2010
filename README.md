@@ -116,7 +116,7 @@ mapped to LaTeX, and a BibTeX bibliography.
 
 | File | Role |
 |------|------|
-| [`Challenge.lean`](Challenge.lean) | Statement of record (`sorry` holes) |
+| [`Challenge.lean`](Challenge.lean) | Mathlib-only statement of record (`sorry` holes) |
 | [`Solution.lean`](Solution.lean) | Imports `ContinuousFOL/` |
 | [`comparator.json`](comparator.json) | Compared theorems / definitions |
 | [`formalization.yaml`](formalization.yaml) | v0.4 self-report |

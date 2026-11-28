@@ -20,7 +20,7 @@ open Classical
 namespace ContinuousFOL
 
 /-- Empty-generalization axiom instance. -/
-lemma ProvableQ.ax0 {L : Signature} {Γ : Set (Formula L)} {ψ : Formula L}
+lemma ProvableQCore.ax0 {L : Signature} {Γ : Set (Formula L)} {ψ : Formula L}
     (h : BaseAxiomSchema ψ) : ProvableQ Γ ψ :=
   .ax (xs := []) h
 
@@ -33,35 +33,35 @@ abbrev OrF {L : Signature} (φ ψ : Formula L) : Formula L := Imp (Imp φ ψ) ψ
 /-- From `⊢ φ` and `⊢ φ → ψ` get `⊢ ψ`. -/
 lemma ProvableQ.imp_mp {L : Signature} {Γ : Set (Formula L)} {φ ψ : Formula L}
     (hφ : ProvableQ Γ φ) (himp : ProvableQ Γ (Imp φ ψ)) : ProvableQ Γ ψ :=
-  ProvableQ.mp hφ himp
+  ProvableQCore.mp hφ himp
 
 /-- Syllogism (Rose–Rosser 2.1): A2 is `(φ → ψ) → ((ψ → χ) → (φ → χ))`. -/
 lemma ProvableQ.imp_trans {L : Signature} {Γ : Set (Formula L)} {φ ψ χ : Formula L}
     (hab : ProvableQ Γ (Imp φ ψ)) (hbc : ProvableQ Γ (Imp ψ χ)) :
     ProvableQ Γ (Imp φ χ) :=
-  ProvableQ.imp_mp hbc (ProvableQ.imp_mp hab (ProvableQ.ax0 (.A2 φ ψ χ)))
+  ProvableQ.imp_mp hbc (ProvableQ.imp_mp hab (ProvableQCore.ax0 (.A2 φ ψ χ)))
 
 /-- Rose–Rosser (2.4): `⊢ φ → (ψ ∨ φ)`. -/
 lemma ProvableQ.imp_or_swap {L : Signature} {Γ : Set (Formula L)} (φ ψ : Formula L) :
     ProvableQ Γ (Imp φ (OrF ψ φ)) :=
-  ProvableQ.ax0 (.A1 φ (Imp ψ φ))
+  ProvableQCore.ax0 (.A1 φ (Imp ψ φ))
 
 /-- Rose–Rosser (2.5): `⊢ φ → (φ ∨ ψ)`. -/
 lemma ProvableQ.imp_or {L : Signature} {Γ : Set (Formula L)} (φ ψ : Formula L) :
     ProvableQ Γ (Imp φ (OrF φ ψ)) :=
   ProvableQ.imp_trans (ProvableQ.imp_or_swap (Γ := Γ) φ ψ)
-    (ProvableQ.ax0 (.A3 ψ φ))
+    (ProvableQCore.ax0 (.A3 ψ φ))
 
 /-- Rose–Rosser (2.6): `⊢ (φ → (ψ → χ)) → (ψ → (φ → χ))`. -/
 lemma ProvableQ.imp_perm_schema {L : Signature} {Γ : Set (Formula L)} (φ ψ χ : Formula L) :
     ProvableQ Γ (Imp (Imp φ (Imp ψ χ)) (Imp ψ (Imp φ χ))) := by
   -- Y: (φ → (ψ → χ)) → ((ψ ∨ χ) → (φ → χ))
   have y : ProvableQ Γ (Imp (Imp φ (Imp ψ χ)) (Imp (OrF ψ χ) (Imp φ χ))) :=
-    ProvableQ.ax0 (.A2 φ (Imp ψ χ) χ)
+    ProvableQCore.ax0 (.A2 φ (Imp ψ χ) χ)
   -- X: ((ψ ∨ χ) → (φ → χ)) → (ψ → (φ → χ))
   have x : ProvableQ Γ (Imp (Imp (OrF ψ χ) (Imp φ χ)) (Imp ψ (Imp φ χ))) :=
     ProvableQ.imp_mp (ProvableQ.imp_or (Γ := Γ) ψ χ)
-      (ProvableQ.ax0 (.A2 ψ (OrF ψ χ) (Imp φ χ)))
+      (ProvableQCore.ax0 (.A2 ψ (OrF ψ χ) (Imp φ χ)))
   exact ProvableQ.imp_trans y x
 
 /-- Permute antecedents: from `⊢ φ → (ψ → χ)` get `⊢ ψ → (φ → χ)`. -/
@@ -75,16 +75,16 @@ lemma ProvableQ.imp_refl {L : Signature} {Γ : Set (Formula L)} (φ : Formula L)
   -- (φ → (ψ → φ)) → (ψ → (φ → φ)); discharge antecedent by A1; ψ any theorem.
   let ψ : Formula L := Imp φ (Imp φ φ)
   have hweak : ProvableQ Γ (Imp ψ (Imp φ φ)) :=
-    ProvableQ.imp_mp (ProvableQ.ax0 (.A1 φ ψ))
+    ProvableQ.imp_mp (ProvableQCore.ax0 (.A1 φ ψ))
       (ProvableQ.imp_perm_schema (Γ := Γ) φ ψ φ)
-  exact ProvableQ.imp_mp (ProvableQ.ax0 (.A1 φ φ)) hweak
+  exact ProvableQ.imp_mp (ProvableQCore.ax0 (.A1 φ φ)) hweak
 
 /-- `⊢ ¬φ → (φ → ψ)` (Łukasiewicz ex-falso seed). -/
 lemma ProvableQ.not_imp_imp {L : Signature} {Γ : Set (Formula L)} (φ ψ : Formula L) :
     ProvableQ Γ (Imp (.neg φ) (Imp φ ψ)) :=
   ProvableQ.imp_trans
-    (ProvableQ.ax0 (.A1 (.neg φ) (.neg ψ)))
-    (ProvableQ.ax0 (.A4 ψ φ))
+    (ProvableQCore.ax0 (.A1 (.neg φ) (.neg ψ)))
+    (ProvableQCore.ax0 (.A4 ψ φ))
 
 /-- `⊢ φ ∸ 1`, i.e. `⊢ 1 → φ`. -/
 lemma ProvableQ.tsub_one {L : Signature} (Γ : Set (Formula L)) (φ : Formula L) :

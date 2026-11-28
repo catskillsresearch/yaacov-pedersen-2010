@@ -86,7 +86,7 @@ lemma provable_tsub_of_inconsistent_adjoin {L : Signature} (Γ : Set (Formula L)
     (inconsistent_iff_provable_one _).mp hincons
   obtain ⟨n, hn⟩ :=
     (deduction_theorem Γ (Formula.one L) (.tsub (Formula.dyadic L p) φ)).mp h1
-  exact ProvableQ.mp hn
+  exact ProvableQCore.mp hn
     (ProvableQ.swap_one_iter Γ φ (Formula.dyadic L p) n)
 
 lemma provable_tsub_of_inconsistent_adjoin_metric {LM : MetricSignature}
@@ -103,7 +103,7 @@ lemma provable_tsub_of_inconsistent_adjoin_metric {LM : MetricSignature}
   obtain ⟨n, hn⟩ :=
     (deduction_theorem_metric Γ (Formula.one LM.toSignature)
       (.tsub (Formula.dyadic LM.toSignature p) φ)).mp hone
-  exact ProvableMetricQ.mp hn
+  exact ProvableMetricQCore.mp hn
     (ProvableMetricQ.of_provableQ
       (ProvableQ.swap_one_iter Γ φ (Formula.dyadic LM.toSignature p) n))
 

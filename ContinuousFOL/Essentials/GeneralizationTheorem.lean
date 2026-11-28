@@ -25,15 +25,15 @@ theorem generalization_theorem {L : Signature} (Γ : Set (Formula L)) (φ : Form
   | @ax xs ψ hax =>
     -- `sup x (genList xs ψ) = genList (x :: xs) ψ`
     simpa [Formula.genList] using
-      (ProvableQ.ax (Γ := Γ) (xs := x :: xs) (ψ := ψ) hax)
+      (ProvableQCore.ax (Γ := Γ) (xs := x :: xs) (ψ := ψ) hax)
   | @hyp ψ hmem =>
-    exact ProvableQ.mp (.hyp hmem) (ProvableQ.ax0 (.A9 x ψ (hx ψ hmem)))
+    exact ProvableQCore.mp (.hyp hmem) (ProvableQCore.ax0 (.A9 x ψ (hx ψ hmem)))
   | @mp α ψ hα himp ihα ihimp =>
     -- A7: `sup (ψ ∸ α) → (sup α → sup ψ)`
     have hA7 : ProvableQ Γ
         (.tsub (.tsub (.sup x ψ) (.sup x α)) (.sup x (.tsub ψ α))) :=
-      ProvableQ.ax0 (.A7 x α ψ)
-    exact ProvableQ.mp ihα (ProvableQ.mp ihimp hA7)
+      ProvableQCore.ax0 (.A7 x α ψ)
+    exact ProvableQCore.mp ihα (ProvableQCore.mp ihimp hA7)
 
 /-- Lemma 8.2 (Generalization Theorem) for a signature with a metric. -/
 theorem generalization_theorem_metric {LM : MetricSignature}
@@ -43,14 +43,14 @@ theorem generalization_theorem_metric {LM : MetricSignature}
   induction h with
   | @ax xs ψ hax =>
     simpa [Formula.genList] using
-      (ProvableMetricQ.ax (Γ := Γ) (xs := x :: xs) (ψ := ψ) hax)
+      (ProvableMetricQCore.ax (Γ := Γ) (xs := x :: xs) (ψ := ψ) hax)
   | @hyp ψ hmem =>
-    exact ProvableMetricQ.mp (.hyp hmem)
-      (ProvableMetricQ.ax (xs := []) (.base (.A9 x ψ (hx ψ hmem))))
+    exact ProvableMetricQCore.mp (.hyp hmem)
+      (ProvableMetricQCore.ax (xs := []) (.base (.A9 x ψ (hx ψ hmem))))
   | @mp α ψ _hα _himp ihα ihimp =>
     have hA7 : ProvableMetricQ Γ
         (.tsub (.tsub (.sup x ψ) (.sup x α)) (.sup x (.tsub ψ α))) :=
-      ProvableMetricQ.ax (xs := []) (.base (.A7 x α ψ))
-    exact ProvableMetricQ.mp ihα (ProvableMetricQ.mp ihimp hA7)
+      ProvableMetricQCore.ax (xs := []) (.base (.A7 x α ψ))
+    exact ProvableMetricQCore.mp ihα (ProvableMetricQCore.mp ihimp hA7)
 
 end ContinuousFOL

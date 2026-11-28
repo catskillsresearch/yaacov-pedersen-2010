@@ -341,7 +341,7 @@ theorem generalize_fresh_const {L : Signature} (Γ : Set (Formula L)) (φ : Form
     simp only [Formula.boundSubst, ↓reduceIte, Formula.boundSubst_of_not_mem_boundVars _ hyb]
     rw [Formula.freeSubst_substConstVar_var φ c x y hyφ]
   rw [hb] at b2
-  exact (ProvableQ.mp h2 (b2.mono (Set.empty_subset _))).mono hΓ₀
+  exact (ProvableQCore.mp h2 (b2.mono (Set.empty_subset _))).mono hΓ₀
 
 
 lemma Term.substConstVar_var {L : Signature} (z : Var) (c : L.Func) (y : Var) :
@@ -469,6 +469,6 @@ theorem generalize_fresh_const_metric {LM : MetricSignature}
     simp only [Formula.boundSubst, ↓reduceIte, Formula.boundSubst_of_not_mem_boundVars _ hyb]
     rw [Formula.freeSubst_substConstVar_var φ c x y hyφ]
   rw [hb] at b2
-  exact (ProvableMetricQ.mp h2 (b2.mono (Set.empty_subset _))).mono hΓ₀
+  exact (ProvableMetricQCore.mp h2 (b2.mono (Set.empty_subset _))).mono hΓ₀
 
 end ContinuousFOL

@@ -44,7 +44,7 @@ lemma mem_iff_provable {L : Signature} {Δ : Set (Formula L)}
   · exact fun h => .hyp h
   · intro hprov
     exact hmc.archimedean φ fun n =>
-      ProvableQ.mp hprov (ProvableQ.ax0 (.A1 φ (Formula.pow2Neg L n)))
+      ProvableQCore.mp hprov (ProvableQCore.ax0 (.A1 φ (Formula.pow2Neg L n)))
 
 end MaximalConsistent
 
@@ -52,8 +52,8 @@ end MaximalConsistent
 lemma ProvableQ.of_half {L : Signature} {Γ : Set (Formula L)} {φ : Formula L}
     (h : ProvableQ Γ (.half φ)) : ProvableQ Γ φ := by
   have hA6 : ProvableQ Γ (.tsub (.tsub φ (.half φ)) (.half φ)) :=
-    ProvableQ.ax0 (.A6 φ)
-  exact ProvableQ.mp h (ProvableQ.mp h hA6)
+    ProvableQCore.ax0 (.A6 φ)
+  exact ProvableQCore.mp h (ProvableQCore.mp h hA6)
 
 /-- A proof of the constant `2^{-n}` yields a proof of `1`. -/
 lemma ProvableQ.one_of_pow2Neg {L : Signature} {Γ : Set (Formula L)} (n : ℕ)
@@ -74,9 +74,9 @@ lemma ProvableQ.tsub_congr0 {L : Signature} {α α' β β' : Formula L}
     (hβ₂ : ProvableQ (∅ : Set (Formula L)) (.tsub β' β)) :
     ProvableQ ∅ (.tsub (.tsub α β) (.tsub α' β')) ∧
     ProvableQ ∅ (.tsub (.tsub α' β') (.tsub α β)) :=
-  ⟨ProvableQ.mp hα₁ (ProvableQ.mp hβ₂
+  ⟨ProvableQCore.mp hα₁ (ProvableQCore.mp hβ₂
       (ProvableQ.tsub_cong_schema (Γ := (∅ : Set (Formula L))) β' β α' α)),
-    ProvableQ.mp hα₂ (ProvableQ.mp hβ₁
+    ProvableQCore.mp hα₂ (ProvableQCore.mp hβ₁
       (ProvableQ.tsub_cong_schema (Γ := (∅ : Set (Formula L))) β β' α α'))⟩
 
 lemma Formula.boundSubst_of_not_mem_boundVars {L : Signature} (φ : Formula L) {x y : Var}
@@ -188,7 +188,7 @@ theorem maximal_consistent_sup_instantiate_aux {L : Signature} {Δ : Set (Formul
   -- (A8): `⊢ φ'[t/x] ∸ sup_x φ'`.
   have h2 : ProvableQ Δ (.tsub ((φ.renameBound t.vars).freeSubst t x)
       (.sup x (φ.renameBound t.vars))) :=
-    ProvableQ.ax0 (.A8 x t _ hcorr)
+    ProvableQCore.ax0 (.A8 x t _ hcorr)
   have h3 : ProvableQ Δ (.tsub (.sup x φ) (Formula.dyadic L p)) := .hyp hmem
   exact (hmc.mem_iff_provable _).mpr
     (ProvableQ.tsub_trans (ProvableQ.tsub_trans h2 h1) h3)
@@ -311,7 +311,7 @@ theorem maximal_in_consistent_extensions_iff_maximalConsistent
     · exact .hyp hle
     · exfalso
       have hpow : ProvableQ Γ' (Formula.pow2Neg L n) :=
-        ProvableQ.mp (.hyp hφ) (.hyp (hΔΓ' hge))
+        ProvableQCore.mp (.hyp hφ) (.hyp (hΔΓ' hge))
       exact (inconsistent_iff_provable_one Γ').mpr
         (ProvableQ.one_of_pow2Neg n hpow) hΓ'cons
 

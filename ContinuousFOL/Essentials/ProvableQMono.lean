@@ -17,12 +17,16 @@ open Classical
 namespace ContinuousFOL
 
 /-- Monotonicity and finiteness of `ProvableQ`. -/
-lemma ProvableQ.mono {L : Signature} {Γ Γ' : Set (Formula L)} (hsub : Γ ⊆ Γ')
-    {φ : Formula L} (h : ProvableQ Γ φ) : ProvableQ Γ' φ := by
+lemma ProvableQCore.mono {L : Signature} {Γ Γ' : Set (Formula L)} (hsub : Γ ⊆ Γ')
+    {φ : Formula L} (h : ProvableQCore Γ φ) : ProvableQCore Γ' φ := by
   induction h with
   | ax hax => exact .ax hax
   | hyp hmem => exact .hyp (hsub hmem)
   | mp h₁ h₂ ih₁ ih₂ => exact .mp ih₁ ih₂
+
+abbrev ProvableQ.mono {L : Signature} {Γ Γ' : Set (Formula L)} (hsub : Γ ⊆ Γ')
+    {φ : Formula L} (h : ProvableQ Γ φ) : ProvableQ Γ' φ :=
+  ProvableQCore.mono hsub h
 
 lemma ProvableQ.compact {L : Signature} {Γ : Set (Formula L)} :
     ∀ {φ : Formula L}, ProvableQ Γ φ →

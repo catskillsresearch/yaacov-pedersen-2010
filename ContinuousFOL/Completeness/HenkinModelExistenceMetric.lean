@@ -206,7 +206,7 @@ theorem henkin_model_existence_metric {LM : MetricSignature}
     rw [termPreStructure_eval_eq_sup hmc hhenkΔ φ,
         maximal_consistent_sup_eq_inf hmc.consistent hmc (Set.Subset.rfl) φ]
     have h0 : Formula.tsub φ (Formula.dyadic LMc.toSignature .zero) ∈ Δ :=
-      (hmc.mem_iff_provable _).mpr (.mp (.hyp hφ) (ProvableQ.ax0 (.A1 _ _)))
+      (hmc.mem_iff_provable _).mpr (.mp (.hyp hφ) (ProvableQCore.ax0 (.A1 _ _)))
     have hnonneg : ∀ r ∈ {r : ℝ | ∃ q : DyadicCode, r = q.val ∧
         Formula.tsub φ (Formula.dyadic LMc.toSignature q) ∈ Δ}, 0 ≤ r := by
       rintro _ ⟨q, rfl, _⟩; exact (q.val_mem_Icc).1

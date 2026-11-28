@@ -38,7 +38,7 @@ lemma ProvableQ.sup_cong0 {L : Signature} (x : Var) {φ ψ : Formula L}
     (h : ProvableQ (∅ : Set (Formula L)) (.tsub ψ φ)) :
     ProvableQ ∅ (.tsub (.sup x ψ) (.sup x φ)) := by
   have hgen := ProvableQ.generalize0 (L := L) x h
-  exact ProvableQ.mp hgen (ProvableQ.ax0 (.A7 x φ ψ))
+  exact ProvableQCore.mp hgen (ProvableQCore.ax0 (.A7 x φ ψ))
 
 /-- Instantiate a continuous propositional formula by first-order formulae. -/
 def CLPropForm.toFormula {I : Type*} {L : Signature} (f : I → Formula L) :
@@ -57,26 +57,26 @@ lemma CLPropForm.toFormula_provable {I : Type*} {L : Signature} {Γ : Set (Formu
     cases hax with
     | A1 φ ψ =>
       simpa [CLPropForm.toFormula] using
-        (ProvableQ.ax0 (Γ := Γ) (.A1 (φ.toFormula f) (ψ.toFormula f)))
+        (ProvableQCore.ax0 (Γ := Γ) (.A1 (φ.toFormula f) (ψ.toFormula f)))
     | A2 φ ψ χ =>
       simpa [CLPropForm.toFormula] using
-        (ProvableQ.ax0 (Γ := Γ) (.A2 (φ.toFormula f) (ψ.toFormula f) (χ.toFormula f)))
+        (ProvableQCore.ax0 (Γ := Γ) (.A2 (φ.toFormula f) (ψ.toFormula f) (χ.toFormula f)))
     | A3 φ ψ =>
       simpa [CLPropForm.toFormula] using
-        (ProvableQ.ax0 (Γ := Γ) (.A3 (φ.toFormula f) (ψ.toFormula f)))
+        (ProvableQCore.ax0 (Γ := Γ) (.A3 (φ.toFormula f) (ψ.toFormula f)))
     | A4 φ ψ =>
       simpa [CLPropForm.toFormula] using
-        (ProvableQ.ax0 (Γ := Γ) (.A4 (φ.toFormula f) (ψ.toFormula f)))
+        (ProvableQCore.ax0 (Γ := Γ) (.A4 (φ.toFormula f) (ψ.toFormula f)))
     | A5 φ =>
       simpa [CLPropForm.toFormula] using
-        (ProvableQ.ax0 (Γ := Γ) (.A5 (φ.toFormula f)))
+        (ProvableQCore.ax0 (Γ := Γ) (.A5 (φ.toFormula f)))
     | A6 φ =>
       simpa [CLPropForm.toFormula] using
-        (ProvableQ.ax0 (Γ := Γ) (.A6 (φ.toFormula f)))
+        (ProvableQCore.ax0 (Γ := Γ) (.A6 (φ.toFormula f)))
   | hyp hmem =>
     simp at hmem
   | mp _ _ ih₁ ih₂ =>
-    exact ProvableQ.mp ih₁ ih₂
+    exact ProvableQCore.mp ih₁ ih₂
 
 /-- A CL tautology (`⊨^{CL} φ`) instantiates to a `⊢_Q` theorem, via Fact 4.5 with `Σ = ∅`. -/
 lemma CLPropForm.toFormula_provable_of_valid {I : Type*} {L : Signature}
@@ -103,7 +103,7 @@ lemma ProvableQ.contraposition_schema {L : Signature} {Γ : Set (Formula L)}
 lemma ProvableQ.neg_tsub {L : Signature} {Γ : Set (Formula L)} {α β : Formula L}
     (h : ProvableQ Γ (.tsub β α)) :
     ProvableQ Γ (.tsub (.neg α) (.neg β)) :=
-  ProvableQ.mp h (ProvableQ.contraposition_schema (Γ := Γ) α β)
+  ProvableQCore.mp h (ProvableQ.contraposition_schema (Γ := Γ) α β)
 
 /-- CL: `⊢ ½α ∸ α`. -/
 lemma ProvableQ.half_le {L : Signature} {Γ : Set (Formula L)} (α : Formula L) :
@@ -130,7 +130,7 @@ lemma ProvableQ.half_tsub_cong {L : Signature} {Γ : Set (Formula L)} (α β : F
 lemma ProvableQ.half_mono {L : Signature} {Γ : Set (Formula L)} {α β : Formula L}
     (h : ProvableQ Γ (.tsub β α)) :
     ProvableQ Γ (.tsub (.half β) (.half α)) :=
-  ProvableQ.mp (ProvableQ.mp h (ProvableQ.half_le (Γ := Γ) (.tsub β α)))
+  ProvableQCore.mp (ProvableQCore.mp h (ProvableQ.half_le (Γ := Γ) (.tsub β α)))
     (ProvableQ.half_tsub_cong (Γ := Γ) α β)
 
 /-- CL: `((((β' ∸ α') ∸ (β ∸ α)) ∸ (β' ∸ β)) ∸ (α ∸ α'))`.
@@ -418,20 +418,20 @@ lemma ProvableQ.sup_rename_step {L : Signature} (α α' : Formula L) (x y : Var)
         (by rw [Formula.boundVars_freeSubst]; exact hxb)
     have s1 : ProvableQ (∅ : Set (Formula L))
         (.tsub α' (.sup y (α'.freeSubst (.var y) x))) := by
-      have := ProvableQ.ax0 (Γ := (∅ : Set (Formula L)))
+      have := ProvableQCore.ax0 (Γ := (∅ : Set (Formula L)))
         (.A8 y (.var x) (α'.freeSubst (.var y) x) hcorrβ)
       rwa [hcancel] at this
     have s2 := ProvableQ.sup_cong0 x s1
     have s3 : ProvableQ (∅ : Set (Formula L))
         (.tsub (.sup x (.sup y (α'.freeSubst (.var y) x))) (.sup y (α'.freeSubst (.var y) x))) :=
-      ProvableQ.ax0 (.A9 x _ (by simp [Formula.freeVars, hxβ]))
+      ProvableQCore.ax0 (.A9 x _ (by simp [Formula.freeVars, hxβ]))
     have s4 := ProvableQ.sup_cong0 x h₁
     exact ProvableQ.tsub_trans (ProvableQ.tsub_trans s4 s2) s3
   · have s1 : ProvableQ (∅ : Set (Formula L)) (.tsub (α'.freeSubst (.var y) x) (.sup x α')) :=
-      ProvableQ.ax0 (.A8 x (.var y) α' hcorr)
+      ProvableQCore.ax0 (.A8 x (.var y) α' hcorr)
     have s2 := ProvableQ.sup_cong0 y s1
     have s3 : ProvableQ (∅ : Set (Formula L)) (.tsub (.sup y (.sup x α')) (.sup x α')) :=
-      ProvableQ.ax0 (.A9 y _ (by simp [Formula.freeVars, hyfree]))
+      ProvableQCore.ax0 (.A9 y _ (by simp [Formula.freeVars, hyfree]))
     have s4 := ProvableQ.sup_cong0 x h₂
     exact ProvableQ.tsub_trans (ProvableQ.tsub_trans s2 s3) s4
 
@@ -459,16 +459,16 @@ theorem provable_bound_subst {L : Signature} (φ : Formula L) (x y : Var)
       have seed := ProvableQ.tsub_cong_schema (Γ := (∅ : Set (Formula L))) β' β α' α
       have step1 : ProvableQ ∅
           (.tsub (.tsub (.tsub α β) (.tsub α' β')) (.tsub α α')) :=
-        ProvableQ.mp hβ₂ seed
-      exact ProvableQ.mp hα₁ step1
+        ProvableQCore.mp hβ₂ seed
+      exact ProvableQCore.mp hα₁ step1
     · -- ⊢ (α' ∸ β') ∸ (α ∸ β)
       let α' := α.boundSubst y x
       let β' := β.boundSubst y x
       have seed := ProvableQ.tsub_cong_schema (Γ := (∅ : Set (Formula L))) β β' α α'
       have step1 : ProvableQ ∅
           (.tsub (.tsub (.tsub α' β') (.tsub α β)) (.tsub α' α)) :=
-        ProvableQ.mp hβ₁ seed
-      exact ProvableQ.mp hα₂ step1
+        ProvableQCore.mp hβ₁ seed
+      exact ProvableQCore.mp hα₂ step1
   | neg α ih =>
     have hyα : y ∉ α.allVars := by simpa [Formula.allVars] using hy
     obtain ⟨h₁, h₂⟩ := ih hyα

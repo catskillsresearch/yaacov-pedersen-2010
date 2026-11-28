@@ -137,7 +137,7 @@ theorem consistent_adjoin_approx {L : Signature} {Γ : Set (Formula L)}
   obtain ⟨m, hm⟩ := (deduction_theorem Γ (Formula.one L) φ).mp h1
   have hD0 := ProvableQ.cancel_iterSub (happrox (m + 2)) (2 * m)
     (ProvableQ.approx_schema Γ φ m)
-  have hD : ProvableQ Γ (.half (Formula.one L)) := ProvableQ.mp hm hD0
+  have hD : ProvableQ Γ (.half (Formula.one L)) := ProvableQCore.mp hm hD0
   exact (inconsistent_iff_provable_one Γ).mpr
     (ProvableQ.cancel_iterSub hD 2 (ProvableQ.one_sub_two_halves Γ)) hcons
 
@@ -148,7 +148,7 @@ lemma ProvableQ.one_of_iterSub_one {L : Signature} {Γ : Set (Formula L)} {θ : 
   induction n with
   | zero => simpa [Formula.iterSub] using h
   | succ n ih =>
-    exact ih (by simpa [Formula.iterSub] using ProvableQ.mp hθ h)
+    exact ih (by simpa [Formula.iterSub] using ProvableQCore.mp hθ h)
 
 theorem consistent_adjoin_comparable {L : Signature} {Γ : Set (Formula L)}
     (hcons : ConsistentQ Γ) (φ ψ : Formula L) :
@@ -161,7 +161,7 @@ theorem consistent_adjoin_comparable {L : Signature} {Γ : Set (Formula L)}
       have h1 : ProvableQ (Γ ∪ {.tsub φ ψ}) (Formula.one L) :=
         (inconsistent_iff_provable_one _).mp hleft
       obtain ⟨n, hn⟩ := (deduction_theorem Γ (Formula.one L) (.tsub φ ψ)).mp h1
-      exact ProvableQ.mp hn (ProvableQ.swap_one_iter Γ ψ φ n)
+      exact ProvableQCore.mp hn (ProvableQ.swap_one_iter Γ ψ φ n)
     have h1 : ProvableQ (Γ ∪ {.tsub ψ φ}) (Formula.one L) :=
       (inconsistent_iff_provable_one _).mp hright
     obtain ⟨n, hn⟩ := (deduction_theorem Γ (Formula.one L) (.tsub ψ φ)).mp h1
@@ -177,7 +177,7 @@ lemma ProvableMetricQ.one_of_iterSub_one {LM : MetricSignature}
   induction n with
   | zero => simpa [Formula.iterSub] using h
   | succ n ih =>
-    exact ih (by simpa [Formula.iterSub] using ProvableMetricQ.mp hθ h)
+    exact ih (by simpa [Formula.iterSub] using ProvableMetricQCore.mp hθ h)
 
 /-- Lemma 8.5 (i) for a signature with a metric. -/
 theorem consistent_adjoin_approx_metric {LM : MetricSignature}
@@ -193,12 +193,12 @@ theorem consistent_adjoin_approx_metric {LM : MetricSignature}
   have hD0 := ProvableMetricQ.cancel_iterSub (happrox (m + 2)) (2 * m)
     (ProvableMetricQ.of_provableQ (ProvableQ.approx_schema Γ φ m))
   have hD : ProvableMetricQ Γ (.half (Formula.one LM.toSignature)) :=
-    ProvableMetricQ.mp hm hD0
+    ProvableMetricQCore.mp hm hD0
   have hone : ProvableMetricQ Γ (Formula.one LM.toSignature) :=
     ProvableMetricQ.cancel_iterSub hD 2
       (ProvableMetricQ.of_provableQ (ProvableQ.one_sub_two_halves Γ))
   obtain ⟨ψ, hψ⟩ := hcons
-  exact hψ (ProvableMetricQ.mp hone (ProvableMetricQ.of_provableQ (ProvableQ.tsub_one Γ ψ)))
+  exact hψ (ProvableMetricQCore.mp hone (ProvableMetricQ.of_provableQ (ProvableQ.tsub_one Γ ψ)))
 
 /-- Lemma 8.5 (ii) for a signature with a metric. -/
 theorem consistent_adjoin_comparable_metric {LM : MetricSignature}
@@ -215,7 +215,7 @@ theorem consistent_adjoin_comparable_metric {LM : MetricSignature}
         exact hleft ⟨Formula.one LM.toSignature, hnot⟩
       obtain ⟨n, hn⟩ := (deduction_theorem_metric Γ (Formula.one LM.toSignature)
         (.tsub φ ψ)).mp h1
-      exact ProvableMetricQ.mp hn
+      exact ProvableMetricQCore.mp hn
         (ProvableMetricQ.of_provableQ (ProvableQ.swap_one_iter Γ ψ φ n))
     have h1 : ProvableMetricQ (Γ ∪ {.tsub ψ φ}) (Formula.one LM.toSignature) := by
       by_contra hnot
@@ -225,6 +225,6 @@ theorem consistent_adjoin_comparable_metric {LM : MetricSignature}
     have hone : ProvableMetricQ Γ (Formula.one LM.toSignature) :=
       ProvableMetricQ.one_of_iterSub_one hswap n hn
     obtain ⟨θ, hθ⟩ := hcons
-    exact hθ (ProvableMetricQ.mp hone (ProvableMetricQ.of_provableQ (ProvableQ.tsub_one Γ θ)))
+    exact hθ (ProvableMetricQCore.mp hone (ProvableMetricQ.of_provableQ (ProvableQ.tsub_one Γ θ)))
 
 end ContinuousFOL

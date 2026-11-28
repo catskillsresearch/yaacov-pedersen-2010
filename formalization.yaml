@@ -870,8 +870,8 @@ limitations:
   - Source PDF and OCR transcriptions are not Apache-2.0; see NOTICE.
   - Non-compared library theorems and supporting lemmas are listed under status.library_results (and
     alignment.statements); status.main_results is exactly the comparator.json chart.
-  - Solution.lean imports ContinuousFOL proofs for the compared declarations; Challenge.lean holds 
-    the statement stubs.
+  - Solution.lean imports ContinuousFOL proofs for the compared declarations; Challenge.lean is a
+    Mathlib-only statement surface (no ContinuousFOL imports) with deliberate sorry stubs.
 alignment:
   namespace: ContinuousFOL
   statements:

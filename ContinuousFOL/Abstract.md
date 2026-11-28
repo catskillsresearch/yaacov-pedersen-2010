@@ -26,4 +26,4 @@ but, by Definition 3.1, inconsistent. This counterexample is proved in Lean
 (`LukPropForm.consistent_iff_satisfiable_fails_empty`,
 `CLPropForm.consistent_iff_satisfiable_fails_empty`). Neither Fact is used in the proof of any other result: no Lean module imports them (only the library root does), so the main theorems are unaffected.
 
-**Palomar Registration:** TBD.
+**Palomar Registration:** https://palomar-registry.org/entry.html?id=PALOMAR-2026-11-28-000018&version=1

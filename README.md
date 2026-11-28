@@ -1,4 +1,5 @@
 [![Lean 4](https://img.shields.io/github/actions/workflow/status/catskillsresearch/yaacov-pedersen-2010/build.yml?label=Lean%204)](https://github.com/catskillsresearch/yaacov-pedersen-2010/actions/workflows/build.yml)
+[![Palomar](https://img.shields.io/badge/Palomar-2026--11--28--000018-0f766e.svg)](https://palomar-registry.org/entry.html?id=PALOMAR-2026-11-28-000018&version=1)
 
 # Formalization of Completeness for Continuous First-Order Logic
 
@@ -7,9 +8,10 @@ Formalization of Itaï Ben Yaacov and Arthur Paul Pedersen,
 J. Symbolic Logic **75** (2010) 168–190
 ([arXiv:0903.4051](https://arxiv.org/abs/0903.4051)).
 
-Standalone package aimed at [Palomar](https://palomar-registry.org/about)
-registration (Challenge / Solution / `comparator.json` / `formalization.yaml`).
-Palomar Registration: TBD. See `PROVENANCE.md`.
+Standalone package. This repo is registered with
+[Palomar](https://palomar-registry.org/about) on its own as
+[PALOMAR-2026-11-28-000018](https://palomar-registry.org/entry.html?id=PALOMAR-2026-11-28-000018&version=1),
+version 1 (see `PROVENANCE.md`).
 
 ## Build
 
@@ -108,7 +110,7 @@ python3 scripts/section_deps_graph.py                      # ContinuousFOL.svg (
 bash scripts/build_arxiv_pdf.sh                            # md → arxiv.tex → ContinuousFOL.pdf (needs latexmk, bibtex)
 ```
 
-The PDF has a title page (with the Palomar registration line, currently TBD),
+The PDF has a title page (with the Palomar registration URL),
 a table of contents on its own page, pretty-printed Lean listings with Unicode
 mapped to LaTeX, and a BibTeX bibliography.
 

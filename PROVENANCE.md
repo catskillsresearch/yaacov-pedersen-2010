@@ -16,8 +16,8 @@ Apache-2.0 terms (see `NOTICE`).
 **This repository is intended for standalone Palomar registration**, for the
 Ben Yaacov–Pedersen 2010 continuous-logic completeness development alone,
 following the Challenge / Solution / `comparator.json` / `formalization.yaml`
-pattern. Palomar Registration: TBD (the registry id will be recorded here once
-assigned).
+pattern. Palomar Registration:
+[PALOMAR-2026-11-28-000018](https://palomar-registry.org/entry.html?id=PALOMAR-2026-11-28-000018&version=1).
 
 ## Framing
 

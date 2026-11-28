@@ -70,7 +70,7 @@ The layout of this writeup and its Markdown-to-LaTeX pipeline follow the
 lyasoff2016 repository [@gh-lyasoff2016]. The Unicode-to-LaTeX listing
 sanitizer was adapted from scott1964 [@gh-scott1964]. The formalization source
 is available on GitHub [@gh-yaacov-pedersen-2010].
-**Palomar Registration:** TBD.
+**Palomar Registration:** https://palomar-registry.org/entry.html?id=PALOMAR-2026-11-28-000018&version=1
 
 Lars Warren Ericson directed and reviewed the development and takes
 responsibility for the mathematical claims. As recorded in `formalization.yaml`

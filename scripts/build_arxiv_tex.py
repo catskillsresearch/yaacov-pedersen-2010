@@ -41,9 +41,8 @@ LISTING_CHUNK_LINES = 400
 AUTHOR = "Lars Warren Ericson"
 COMPANY = "Catskills Research Company"
 GITHUB_URL = r"https://github.com/catskillsresearch/yaacov-pedersen-2010"
-# Palomar registry entry: TBD (this project is not registered yet). Set to the
-# entry URL once registered; until then the title page shows "TBD".
-PALOMAR_URL = ""
+# Palomar registry entry URL (title page).
+PALOMAR_URL = "https://palomar-registry.org/entry.html?id=PALOMAR-2026-11-28-000018&version=1"
 ORCID = "0000-0001-8299-9361"
 EMAIL = "lars.ericson@catskillsresearch.com"
 

@@ -1,5 +1,7 @@
 [![Lean 4](https://img.shields.io/github/actions/workflow/status/catskillsresearch/yaacov-pedersen-2010/build.yml?label=Lean%204)](https://github.com/catskillsresearch/yaacov-pedersen-2010/actions/workflows/build.yml)
 [![Palomar](https://img.shields.io/badge/Palomar-2026--11--28--000018-0f766e.svg)](https://palomar-registry.org/entry.html?id=PALOMAR-2026-11-28-000018&version=1)
+[![Zenodo 24626824](https://img.shields.io/badge/Zenodo-24626824-0f766e.svg)](https://zenodo.org/records/24626824) 
+[![HAL.science hal-05886486v1](https://img.shields.io/badge/HAL.science-hal--05886486v1-0f766e.svg)](https://hal.science/hal-05886486) 
 
 # Formalization of Completeness for Continuous First-Order Logic
 

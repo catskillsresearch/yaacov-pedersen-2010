@@ -110,7 +110,11 @@ python3 scripts/scaffold_continuousfol_writeup.py          # regenerate leaves, 
 python3 scripts/scaffold_continuousfol_writeup.py --check  # verify every module has a leaf and nothing is stale
 python3 scripts/section_deps_graph.py                      # ContinuousFOL.svg (section dependency graph)
 bash scripts/build_arxiv_pdf.sh                            # md → arxiv.tex → ContinuousFOL.pdf (needs latexmk, bibtex)
+python3 scripts/build_hexagon.py                           # flat Hexagon zip (needs arxiv.tex, figures/, lean-listings/)
 ```
+
+Hexagon submission package: [`yaacov-pedersen-2010-hexagon.zip`](yaacov-pedersen-2010-hexagon.zip)
+(built via `python3 scripts/build_hexagon.py` after the writeup TeX is generated).
 
 The PDF has a title page (with the Palomar registration URL),
 a table of contents on its own page, pretty-printed Lean listings with Unicode

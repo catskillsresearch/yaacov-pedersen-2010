@@ -31,3 +31,6 @@ sources/ocr_*.log
 
 # Built writeup PDF (regenerate with scripts/build_arxiv_pdf.sh)
 ContinuousFOL.pdf
+
+# Hexagon source package staging dir (the zip at the repo root is kept)
+/hexagon/

@@ -93,7 +93,7 @@ list of results, files, axioms and verbatim paper quotes: `formalization.yaml`
 
 The `.md` tree is the source of the writeup; it is flattened to `arxiv.md`,
 translated to `arxiv.tex`, and compiled (pdfLaTeX + BibTeX, `references.bib`)
-to `ContinuousFOL.pdf`. Layout follows the lyasoff2016 repository.
+to [`ContinuousFOL.pdf`](ContinuousFOL.pdf). Layout follows the lyasoff2016 repository.
 
 | File | Role |
 |------|------|

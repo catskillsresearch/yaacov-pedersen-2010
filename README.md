@@ -1,8 +1,8 @@
 [![Lean 4](https://img.shields.io/github/actions/workflow/status/catskillsresearch/yaacov-pedersen-2010/build.yml?label=Lean%204)](https://github.com/catskillsresearch/yaacov-pedersen-2010/actions/workflows/build.yml)
 [![Palomar](https://data.palomar-registry.org/badges/PALOMAR-2026-11-28-000018.svg)](https://palomar-registry.org/entry.html?id=PALOMAR-2026-11-28-000018)
 [![Hexagon Math 2612.11530v1](https://img.shields.io/badge/Hexagon_Math-2612.11530v1-7c3aed.svg)](https://hexagonmath.org/2612.11530v1)
-[![Zenodo 24626824](https://img.shields.io/badge/Zenodo-24626824-0f766e.svg)](https://zenodo.org/records/24626824) 
-[![HAL.science hal-05886486v1](https://img.shields.io/badge/HAL.science-hal--05886486v1-0f766e.svg)](https://hal.science/hal-05886486) 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24626824.svg)](https://doi.org/10.5281/zenodo.24626824)
+[![HAL hal-05886486v1](https://img.shields.io/badge/HAL-hal--05886486v1-ea580c.svg)](https://hal.science/hal-05886486v1)
 
 # Formalization of Completeness for Continuous First-Order Logic
 
